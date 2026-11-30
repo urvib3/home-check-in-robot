@@ -202,6 +202,23 @@ document.querySelectorAll("[data-cmd]").forEach((button) => {
 
 // ---------- settings ----------
 
+// one-tap setup link: page.html#token=...&device=...&norobot=1
+// the part after # never gets sent to the server, we save it and clear it from the address bar
+function loadSettingsFromLink() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (!params.has("token")) return;
+
+  settings = {
+    deviceId: params.get("device") || settings.deviceId,
+    token: params.get("token"),
+    noRobot: params.get("norobot") === "1",
+  };
+  saveSettings(settings);
+  history.replaceState(null, "", location.pathname);
+  settingsStatus.textContent = "settings saved from the setup link";
+}
+
+loadSettingsFromLink();
 deviceIdInput.value = settings.deviceId;
 tokenInput.value = settings.token;
 noRobotInput.checked = settings.noRobot === true;
