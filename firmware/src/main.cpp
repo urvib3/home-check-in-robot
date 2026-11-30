@@ -1,0 +1,50 @@
+#include "Particle.h"
+SYSTEM_MODE(AUTOMATIC);
+SYSTEM_THREAD(ENABLED);
+SerialLogHandler logHandler(LOG_LEVEL_WARN);
+
+#include "config.h"
+#include "drive.h"
+#include "display.h"
+
+/*
+  home check-in robot (TAC 348 final project)
+
+  milestone part: phone navigation
+  the iphone on the robot finds a person with its camera (web/index.html)
+  and calls the "drive" cloud function with forward, back, left, right or stop
+  every move only runs for a short time, so if the phone stops sending, the robot stops
+
+  test without the phone: console.particle.io -> device -> functions -> drive -> "left"
+*/
+
+// how many drive commands have come in (shown on the oled)
+int commandCount = 0;
+
+// cloud function "drive", called by the phone page
+// returns 1 if it worked, -1 for an unknown command
+int driveFunction(String cmd) {
+    int result = driveCommand(cmd);
+    if (result == 1) {
+        commandCount++;
+        showCommand(cmd, commandCount);
+    }
+    Serial.println("drive: " + cmd + " -> " + String(result));
+    return result;
+}
+
+void setup() {
+    Serial.begin(9600);
+
+    // register first so the function shows up as soon as we're connected
+    Particle.function("drive", driveFunction);
+
+    setupDrive();
+    setupDisplay();
+    Serial.println("Setup complete");
+}
+
+void loop() {
+    // stops the motors when the current move runs out
+    updateDrive();
+}

@@ -1,0 +1,9 @@
+# particle build output
+firmware/target/
+*.bin
+
+# never commit tokens or keys
+.env
+secrets.*
+
+.DS_Store

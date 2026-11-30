@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Check-In Robot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Check-In Robot</h1>
+    <p id="model-status" class="muted">loading model...</p>
+  </header>
+
+  <!-- camera with the detection boxes drawn on top -->
+  <section class="camera">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="overlay"></canvas>
+    <div id="command" class="command">--</div>
+  </section>
+
+  <section class="controls">
+    <button id="camera-btn">Start camera</button>
+    <button id="flip-btn" disabled>Flip camera</button>
+    <button id="drive-btn" class="drive" disabled>Start driving</button>
+  </section>
+
+  <section class="status">
+    <p>Person: <span id="person-status">--</span></p>
+    <p>Robot: <span id="link-status">not sending</span></p>
+    <p class="muted"><span id="fps">0</span> fps</p>
+  </section>
+
+  <!-- send one command by hand to test the particle link -->
+  <section class="manual">
+    <h2>Test commands</h2>
+    <div class="pad">
+      <button data-cmd="forward">Forward</button>
+      <button data-cmd="left">Left</button>
+      <button data-cmd="stop">Stop</button>
+      <button data-cmd="right">Right</button>
+      <button data-cmd="back">Back</button>
+    </div>
+  </section>
+
+  <!-- device id and token stay on this phone (localStorage), never in the code -->
+  <details id="settings" class="settings">
+    <summary>Particle settings</summary>
+    <label>Device ID <input id="device-id" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>Access token <input id="token" type="password" autocomplete="off"></label>
+    <label class="check"><input id="no-robot" type="checkbox"> No robot: publish commands as events (console.particle.io → Events)</label>
+    <div class="row">
+      <button id="save-btn">Save</button>
+      <button id="clear-btn">Clear</button>
+    </div>
+    <p id="settings-status" class="muted"></p>
+  </details>
+
+  <!-- tensorflow.js and the coco-ssd model (no api key needed) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
