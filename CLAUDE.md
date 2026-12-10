@@ -108,7 +108,7 @@ Blynk app (caregiver) -------------------------------------------> check in / dr
 - Uses TensorFlow.js + COCO-SSD in the browser. No API key is needed for the model.
 - Loop: detect person -> if the box center is left of center, send left; right, send right; centered and small, send forward; centered and large, send stop.
 - Stop-and-look steering: send a short move, wait, detect again (about 0.5 s cloud latency).
-- Credentials: the page asks for the Particle device ID and access token on first load and stores them in localStorage. NEVER commit a token to the repo (GitHub Pages is public).
+- Credentials: the device ID is built into web/js/particle.js. The token comes from the PARTICLE_TOKEN repo secret, written into web/js/token.js by the Pages workflow at deploy time, so it is visible on the public site but never in the repo. NEVER commit a token. If it leaks, delete it at build.particle.io and update the secret.
 - Keep the iPhone screen awake during runs.
 
 Function call from the page:

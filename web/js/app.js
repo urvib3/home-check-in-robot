@@ -310,7 +310,7 @@ document.getElementById("clear-btn").addEventListener("click", () => {
   clearSettings();
   settings = defaultSettings();
   deviceIdInput.value = settings.deviceId;
-  tokenInput.value = "";
+  tokenInput.value = settings.token;
   noRobotInput.checked = false;
   settingsStatus.textContent = "cleared";
 });

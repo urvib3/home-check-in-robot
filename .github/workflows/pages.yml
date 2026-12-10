@@ -26,6 +26,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
+      # put the token from the repo secret into the page, it's never in the code
+      - name: Add Particle token
+        env:
+          PARTICLE_TOKEN: ${{ secrets.PARTICLE_TOKEN }}
+        run: echo "export const BUILT_IN_TOKEN = \"$PARTICLE_TOKEN\";" > web/js/token.js
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web

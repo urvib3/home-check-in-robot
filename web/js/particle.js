@@ -1,21 +1,29 @@
 // talks to the photon 2 through the particle cloud
 // device id and token are typed in on the phone and saved in localStorage only
 
+import { BUILT_IN_TOKEN } from "./token.js";
+
 const STORAGE_KEY = "checkInRobotSettings";
 
 // the robot's photon 2, fine to be public (does nothing without a token)
-// the token is never in the code, the site is public
 const DEFAULT_DEVICE_ID = "0a10aced202194944a0afd10";
 
-// starting settings, only the token has to be typed in
+// starting settings, the token comes built in when the site is deployed
 export function defaultSettings() {
-  return { deviceId: DEFAULT_DEVICE_ID, token: "", noRobot: false };
+  return { deviceId: DEFAULT_DEVICE_ID, token: BUILT_IN_TOKEN, noRobot: false };
 }
 
+// the built-in token wins over one saved on the phone (a bad paste can't break it)
 export function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved) return { ...saved, deviceId: saved.deviceId || DEFAULT_DEVICE_ID };
+    if (saved) {
+      return {
+        ...saved,
+        deviceId: saved.deviceId || DEFAULT_DEVICE_ID,
+        token: BUILT_IN_TOKEN || saved.token,
+      };
+    }
   } catch (e) {
     // private browsing or blocked storage, just use the defaults
   }
