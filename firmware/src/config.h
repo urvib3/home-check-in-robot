@@ -59,7 +59,7 @@ const int PIN_RIGHT_SERVO = D16;
 const int LEFT_OPEN_ANGLE = 150;
 const int LEFT_CLOSED_ANGLE = 90;
 const int RIGHT_OPEN_ANGLE = 90;
-const int RIGHT_CLOSED_ANGLE = 150;
+const int RIGHT_CLOSED_ANGLE = 120;
 
 // qwiic oled has reset hard-wired so pick any unused pin
 #define PIN_RESET 9
