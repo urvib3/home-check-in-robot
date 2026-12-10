@@ -94,9 +94,11 @@ Blynk app (caregiver) -------------------------------------------> check in / dr
 ```
 
 ### Photon 2 firmware
+- Cloud variable `status` (JSON): mission, distance (cm) and pulse, read by the page every 1.5 s.
 - Cloud functions (Particle.function, each returns an int; -1 means failure):
   - `drive(String cmd)`: forward, back, left, right, stop. Each move runs for a short fixed time, then stops, unless renewed. The arrow pad sends "left hold" etc., which runs 1 s and is renewed while the arrow is held.
   - `checkin(String)`: starts a check-in.
+  - `mission(String)`: "person", "water", "deliver" or "idle" (idle also stops the motors). Set from any device; the phone on the robot reads it and drives.
   - `servo(String cmd)`: "left open", "left close", "right open", "right close" for the gripper (two servos, one per arm, angles per arm in config.h). Buttons on the phone page call it. A servo doesn't move until its first command.
 - Published events (Particle.publish): heart_rate, room_temp, room_humidity, checkin, medicine_opened, alert.
 - Safety on the robot itself: the ultrasonic sensor overrides drive commands (stop if closer than about 15 cm), and the motors stop if no drive command arrives for about 1 second.

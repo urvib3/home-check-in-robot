@@ -1,5 +1,5 @@
-// turns a detected person into a drive command for the robot
-import { CENTER_TOLERANCE, CLOSE_ENOUGH } from "./config.js";
+// turns a detected target (person or bottle) into a drive command for the robot
+import { CENTER_TOLERANCE } from "./config.js";
 
 // where a box is across the frame
 // -0.5 = far left edge, 0 = center, 0.5 = far right edge
@@ -8,8 +8,9 @@ export function centerOffset(bbox, frameWidth) {
   return (x + w / 2) / frameWidth - 0.5;
 }
 
-// left / right until the person is centered, then forward until they're close
-export function chooseCommand(target, frameWidth, frameHeight) {
+// left / right until the target is centered, then forward until it's close
+// closeEnough = how tall the box is when we're there (0.6 = 60% of the frame height)
+export function chooseCommand(target, frameWidth, frameHeight, closeEnough) {
   if (!target) {
     return "stop";
   }
@@ -18,6 +19,6 @@ export function chooseCommand(target, frameWidth, frameHeight) {
 
   if (offset < -CENTER_TOLERANCE) return "left";
   if (offset > CENTER_TOLERANCE) return "right";
-  if (h / frameHeight < CLOSE_ENOUGH) return "forward";
+  if (h / frameHeight < closeEnough) return "forward";
   return "stop";
 }

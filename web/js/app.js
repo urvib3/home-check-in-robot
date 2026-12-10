@@ -1,30 +1,48 @@
-// main page: camera -> find person -> pick command -> send to the robot
-import { SEND_INTERVAL_MS } from "./config.js";
+// main page: missions, heart rate, camera, drive pad and gripper
+// the phone on the robot turns its camera on and does the driving for a mission
+// any other device (like a laptop) starts and stops missions through the cloud,
+// and the phone picks them up from the robot's "status" variable
+import {
+  SEND_INTERVAL_MS, GRAB_WAIT_MS, MISSION_SETTLE_MS,
+  MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE,
+} from "./config.js";
 import { startCamera } from "./camera.js";
-import { loadModel, detectPeople } from "./detector.js";
+import { loadModel, detectObjects, pick } from "./detector.js";
 import { chooseCommand } from "./steering.js";
 import { followTarget, lostCommand, resetTracker, searchSide } from "./tracker.js";
 import { drawDetections } from "./overlay.js";
 import { setupPad } from "./pad.js";
 import { setupServoButtons } from "./servos.js";
-import { startHeartRate } from "./heart.js";
-import { hasToken, sendDrive, sendServo } from "./particle.js";
+import { showPulse } from "./heart.js";
+import { startStatus } from "./status.js";
+import { isMission, missionLabel, wantsPerson, closeEnough, progressText } from "./mission.js";
+import { hasToken, sendDrive, sendServo, sendMission } from "./particle.js";
 
 const video = document.getElementById("video");
 const overlay = document.getElementById("overlay");
 const commandText = document.getElementById("command");
-const modelStatus = document.getElementById("model-status");
-const personStatus = document.getElementById("person-status");
-const linkStatus = document.getElementById("link-status");
-const fpsText = document.getElementById("fps");
+const cameraOff = document.getElementById("camera-off");
 const cameraBtn = document.getElementById("camera-btn");
 const flipBtn = document.getElementById("flip-btn");
-const driveBtn = document.getElementById("drive-btn");
+const modelStatus = document.getElementById("model-status");
+const connection = document.getElementById("connection");
+const missionLabelText = document.getElementById("mission-label");
+const missionDetail = document.getElementById("mission-detail");
+const missionButtons = document.querySelectorAll("[data-mission]");
+const stopBtn = document.getElementById("stop-btn");
+const linkStatus = document.getElementById("link-status");
+const seeingText = document.getElementById("seeing");
+const fpsText = document.getElementById("fps");
+const distanceText = document.getElementById("distance");
 
 let modelReady = false;
-let cameraOn = false;
-let facingMode = "environment";   // back camera, faces the same way as the robot
-let driving = false;               // true = actually send commands to the robot
+let cameraOn = false;              // true = this device is the robot's eyes and drives missions
+let facingMode = "environment";    // back camera, faces the same way as the robot
+
+// the mission now, and when this page last changed it
+let mission = "idle";
+let missionChangedAt = 0;
+let grabbing = false;              // closing the gripper on the bottle, don't drive
 
 // what we're doing now
 let currentCommand = "stop";
@@ -53,10 +71,31 @@ function setLinkStatus(text, type) {
   linkStatus.className = type || "";
 }
 
-function updateDriveButton() {
-  driveBtn.disabled = !(modelReady && cameraOn);
-  driveBtn.textContent = driving ? "Stop driving" : "Start driving";
-  driveBtn.classList.toggle("on", driving);
+// the pill in the corner: "online", "offline" or "" (gray)
+function setConnection(text, state) {
+  connection.textContent = text;
+  connection.className = `pill ${state}`;
+}
+
+function setDetail(text) {
+  missionDetail.textContent = text;
+}
+
+// mission name, highlighted button, and what's going on under it
+function showMission() {
+  missionLabelText.textContent = missionLabel(mission);
+  missionButtons.forEach((button) => {
+    // delivering is still the water mission
+    const active = button.dataset.mission === (mission === "deliver" ? "water" : mission);
+    button.classList.toggle("active", active);
+  });
+  commandText.hidden = !cameraOn || mission === "idle";
+
+  if (mission === "idle") {
+    setDetail("pick a mission");
+  } else if (!cameraOn) {
+    setDetail("the phone on the robot is driving");
+  }
 }
 
 
@@ -79,6 +118,10 @@ async function sendNow(cmd) {
     // 0 = the robot's distance sensor says something is in the way
     if (result === 0) {
       setLinkStatus(`blocked, something in front (#${sentCount})`, "error");
+      // going in for the bottle and it's right in front: grab it
+      if (cmd === "forward near" && mission === "water") {
+        grabBottle();
+      }
     } else {
       setLinkStatus(`sent ${cmd} (#${sentCount})`, "ok");
     }
@@ -99,28 +142,119 @@ function maybeSend(cmd) {
   send(cmd);
 }
 
+// no token built into the page, true = can't send
+function noToken() {
+  if (hasToken()) return false;
+  setConnection("no token", "offline");
+  setLinkStatus("no token, add the PARTICLE_TOKEN repo secret and redeploy", "error");
+  return true;
+}
 
-// ---------- detection loop ----------
+
+// ---------- missions ----------
+
+// a button on this page: change it here right away, then tell the robot
+// so the phone on the robot (or this page, if it's the phone) picks it up
+async function startMission(next) {
+  if (noToken()) return;
+  applyMission(next);
+  try {
+    await sendMission(next);
+    setLinkStatus(`mission: ${next}`, "ok");
+  } catch (e) {
+    setLinkStatus(e.message, "error");
+  }
+}
+
+// switch to a new mission, from a button or from the robot's status
+function applyMission(next) {
+  missionChangedAt = performance.now();
+  if (next === mission) return;
+
+  mission = next;
+  resetTracker();
+  currentCommand = "stop";
+  lastSentCommand = null;
+  grabbing = false;
+
+  // the eyes get the robot ready: open the gripper for the bottle, stop when done
+  if (cameraOn && next === "water") moveGripper("open");
+  if (cameraOn && next === "idle") send("stop");
+  showMission();
+}
+
+// the bottle is in the gripper: close it, then go find a person
+async function grabBottle() {
+  if (grabbing) return;
+  grabbing = true;
+  setDetail("grabbing the water...");
+  await send("stop");
+  await moveGripper("close");
+  await new Promise((resolve) => setTimeout(resolve, GRAB_WAIT_MS));
+  // still on the water mission (no one pressed stop meanwhile)
+  if (mission === "water") {
+    await startMission("deliver");
+  }
+  grabbing = false;
+}
+
+// looked everywhere and found nothing, end the mission
+function giveUp() {
+  const thing = wantsPerson(mission) ? "anyone" : "any water";
+  startMission("idle");
+  setDetail(`couldn't find ${thing}`);
+}
+
+missionButtons.forEach((button) => {
+  button.addEventListener("click", () => startMission(button.dataset.mission));
+});
+
+// stop the mission and the motors
+stopBtn.addEventListener("click", () => {
+  if (noToken()) return;
+  startMission("idle");
+  send("stop");
+});
+
+
+// ---------- robot status: online, mission, heart rate, distance ----------
+
+function onStatus(status) {
+  setConnection("online", "online");
+  showPulse(status.pulse);
+  distanceText.textContent = status.dist > 0 ? `${Math.round(status.dist)} cm` : "no reading";
+
+  // the mission someone else started (a read right after our own button can be old)
+  const settled = performance.now() - missionChangedAt > MISSION_SETTLE_MS;
+  if (settled && isMission(status.mission) && status.mission !== mission) {
+    applyMission(status.mission);
+  }
+}
+
+function onStatusError(e) {
+  setConnection("offline", "offline");
+  setLinkStatus(`can't reach the robot: ${e.message}`, "error");
+}
+
+
+// ---------- detection loop (only on the phone with the camera on) ----------
 
 async function detectLoop(id) {
   if (!cameraOn || id !== loopId) return;
 
   if (modelReady && video.readyState >= 2) {
-    const people = await detectPeople(video);
-    const turning = currentCommand === "left" || currentCommand === "right";
-    const target = followTarget(people, video.videoWidth, turning);
+    const objects = await detectObjects(video);
+    const people = pick(objects, ["person"], MIN_SCORE);
+    const water = pick(objects, WATER_CLASSES, WATER_MIN_SCORE);
+    seeingText.textContent = `${people.length} people, ${water.length} water`;
 
-    // person in view: steer toward them, otherwise go look where they went
-    currentCommand = target
-      ? chooseCommand(target, video.videoWidth, video.videoHeight)
-      : lostCommand(currentCommand);
-
-    drawDetections(overlay, video, people, target);
-    commandText.textContent = currentCommand;
-    personStatus.textContent = statusText(target, people.length);
-
-    if (driving) {
-      maybeSend(currentCommand);
+    // on a mission: only boxes for what we're looking for, and drive to it
+    if (mission !== "idle" && !grabbing) {
+      const things = wantsPerson(mission) ? people : water;
+      const target = driveToward(things);
+      drawDetections(overlay, video, things, target);
+    } else {
+      drawDetections(overlay, video, people.concat(water), null);
     }
     countFrame();
   }
@@ -128,10 +262,32 @@ async function detectLoop(id) {
   requestAnimationFrame(() => detectLoop(id));
 }
 
-function statusText(target, count) {
-  if (target) return `following (${count} in view)`;
-  if (searchSide()) return `lost, looking ${searchSide()}`;
-  return "no one in view";
+// one step toward the target, returns the target (null if not in view)
+function driveToward(things) {
+  const turning = currentCommand === "left" || currentCommand === "right";
+  const target = followTarget(things, video.videoWidth, turning);
+
+  // in view: steer toward it, otherwise go look where it went
+  const cmd = target
+    ? chooseCommand(target, video.videoWidth, video.videoHeight, closeEnough(mission))
+    : lostCommand(currentCommand);
+  if (cmd === null) {
+    giveUp();
+    return null;
+  }
+
+  currentCommand = cmd;
+  commandText.textContent = cmd;
+  setDetail(progressText(mission, target, cmd, searchSide()));
+
+  // right in front of the bottle: grab it
+  if (mission === "water" && target && cmd === "stop") {
+    grabBottle();
+    return target;
+  }
+  // going for the bottle can get closer than the usual stop distance
+  maybeSend(mission === "water" && cmd === "forward" ? "forward near" : cmd);
+  return target;
 }
 
 function countFrame() {
@@ -145,23 +301,16 @@ function countFrame() {
 }
 
 
-// ---------- buttons ----------
-
-// no token built into the page yet, true = can't send
-function noToken() {
-  if (hasToken()) return false;
-  setLinkStatus("no token, add the PARTICLE_TOKEN repo secret and redeploy", "error");
-  return true;
-}
+// ---------- camera ----------
 
 async function turnOnCamera() {
   try {
     await startCamera(video, facingMode);
     cameraOn = true;
-    cameraBtn.textContent = "Camera on";
-    cameraBtn.disabled = true;
+    cameraOff.hidden = true;
     flipBtn.disabled = false;
-    updateDriveButton();
+    keepScreenOn();
+    showMission();
     const id = ++loopId;
     requestAnimationFrame(() => detectLoop(id));
   } catch (e) {
@@ -177,43 +326,14 @@ flipBtn.addEventListener("click", async () => {
   await turnOnCamera();
 });
 
-driveBtn.addEventListener("click", async () => {
-  if (!driving && noToken()) return;
 
-  driving = !driving;
-  updateDriveButton();
+// ---------- drive pad ----------
 
-  if (driving) {
-    lastSentCommand = null;
-    resetTracker();
-    keepScreenOn();
-  } else {
-    // stop the robot right away when we stop driving
-    setLinkStatus("stopping...", "");
-    await send("stop");
-    setLinkStatus("not sending", "");
-  }
-});
-
-// stop button in the middle of the pad
-document.querySelectorAll("[data-cmd]").forEach((button) => {
-  button.addEventListener("click", () => {
-    if (noToken()) return;
-    send(button.dataset.cmd);
-  });
-});
-
-
-// ---------- arrow pad ----------
-
-// called on press and while held, the hand takes over from the camera
+// called on press and while held, the hand takes over from any mission
 // a renew is skipped while the last call is still going
 function holdArrow(cmd) {
   if (noToken()) return;
-  if (driving) {
-    driving = false;
-    updateDriveButton();
-  }
+  if (mission !== "idle") startMission("idle");
   if (sending) return;
   send(`${cmd} hold`);
 }
@@ -225,11 +345,19 @@ function releaseArrow() {
 
 setupPad(document.getElementById("pad"), holdArrow, releaseArrow);
 
+// stop button in the middle of the pad
+document.querySelectorAll("[data-cmd]").forEach((button) => {
+  button.addEventListener("click", () => {
+    if (noToken()) return;
+    send(button.dataset.cmd);
+  });
+});
 
-// ---------- servos ----------
+
+// ---------- gripper ----------
 
 // one call per tap
-async function moveServo(cmd) {
+async function moveGripper(cmd) {
   if (noToken()) return;
   try {
     await sendServo(cmd);
@@ -239,18 +367,11 @@ async function moveServo(cmd) {
   }
 }
 
-setupServoButtons(document.getElementById("servos"), moveServo);
-setupServoButtons(document.getElementById("servo-debug"), moveServo);
+setupServoButtons(document.getElementById("servos"), moveGripper);
+setupServoButtons(document.getElementById("servo-debug"), moveGripper);
 
 
-// ---------- heart rate ----------
-
-if (hasToken()) {
-  startHeartRate();
-}
-
-
-// ---------- keep the screen awake while driving ----------
+// ---------- keep the screen awake while the camera is on ----------
 
 async function keepScreenOn() {
   try {
@@ -264,7 +385,7 @@ async function keepScreenOn() {
 
 // ios drops the wake lock when you leave the page, get it back
 document.addEventListener("visibilitychange", () => {
-  if (driving && document.visibilityState === "visible") {
+  if (cameraOn && document.visibilityState === "visible") {
     keepScreenOn();
   }
 });
@@ -273,12 +394,17 @@ document.addEventListener("visibilitychange", () => {
 // ---------- start ----------
 
 async function init() {
-  updateDriveButton();
+  showMission();
+  if (hasToken()) {
+    startStatus(onStatus, onStatusError);
+  } else {
+    noToken();
+  }
+
   try {
     await loadModel();
     modelReady = true;
-    modelStatus.textContent = "model ready, start the camera";
-    updateDriveButton();
+    modelStatus.textContent = "model ready";
   } catch (e) {
     modelStatus.textContent = `model failed to load: ${e.message}`;
   }

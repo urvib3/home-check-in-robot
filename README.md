@@ -13,30 +13,34 @@ camera -> COCO-SSD finds person -> POST /v1/devices/{id}/drive -> drive("left") 
 
 ```
 firmware/                Photon 2 code (open this folder in Particle Workbench)
-  src/main.cpp           setup, loop, "drive" cloud function
+  src/main.cpp           setup, loop, "drive" / "servo" / "mission" cloud functions
   src/config.h           pins and timing for the whole robot
   src/motors.h/.cpp      motors: forward, reverse, turn, stop helpers
   src/drive.h/.cpp       timed moves on top of motors, stop on their own
-  src/obstacle.h/.cpp    hc-sr04 distance, blocks forward under 30 cm
+  src/obstacle.h/.cpp    hc-sr04 distance, blocks forward under 30 cm (8 cm for "forward near")
   src/servos.h/.cpp      gripper (2 servos), "servo" cloud function: open / close each arm
   src/pulse.h/.cpp       pulse sensor: finds heartbeats, averages bpm, says when it's steady
   src/speaker.h/.cpp     beeps and short tunes in software (no pwm)
   src/checkin.h/.cpp     once the reading is steady: two notes up (good) or a clashing warning (bad),
-                         publishes heart_rate (and alert if outside 50-110 bpm), "pulse" variable for the page
+                         publishes heart_rate (and alert if outside 50-110 bpm)
+  src/mission.h/.cpp     the mission the page picked: idle, person, water, deliver
+  src/status.h/.cpp      "status" variable for the page: mission, distance and pulse in one read
   src/display.h/.cpp     OLED: shows the last phone command
 web/                     phone page (GitHub Pages)
-  index.html, style.css
-  js/app.js              ties it together: camera -> detect -> steer -> send
+  index.html, style.css, logo.svg
+  js/app.js              ties it together: missions, camera -> detect -> steer -> send
+  js/mission.js          what each mission looks for and when it's there
+  js/status.js           reads the "status" variable every 1.5 s (online, mission, heart rate)
   js/camera.js           phone camera
-  js/detector.js         COCO-SSD person detection
-  js/steering.js         person position -> drive command
-  js/tracker.js          follows the same person, searches the way they went
+  js/detector.js         COCO-SSD detection (people, bottles, cups)
+  js/steering.js         target position -> drive command
+  js/tracker.js          follows the same target, searches the way it went
   js/particle.js         Particle Cloud calls (device ID + built-in token)
   js/token.js            token, filled in at deploy from the PARTICLE_TOKEN secret
   js/overlay.js          draws the boxes over the video
   js/pad.js              arrow pad: hold an arrow to keep driving
   js/servos.js           open / close buttons for each gripper servo
-  js/heart.js            heart rate section, reads the "pulse" variable every 1.5 s
+  js/heart.js            heart rate card, green / yellow / red
   js/config.js           thresholds to tune
 docs/                    proposal, Fritzing file, photos (later)
 ```
@@ -63,17 +67,24 @@ Nothing to type on the phone:
 The token is never in the code, but it is readable on the public site, so if it leaks delete it at build.particle.io and set a new secret.
 
 ## Using it
-1. **Start camera** (back camera by default; **Flip camera** switches).
-2. Point it at someone. The person being followed gets a gold box, and the command shows at the bottom of the video.
-3. Use the **Drive by hand** arrows to check that the robot responds. Tap for a short move, hold to keep going, let go to stop. Pressing an arrow turns off camera driving.
-4. **Start driving** to send commands automatically. **Stop driving** sends `stop` right away.
+Open the page on the **phone on the robot** and on a **laptop** (or a second phone).
+1. On the robot's phone, press **Start camera**. That phone is now the robot's eyes: it does the driving for missions and keeps its screen on.
+2. On either device, press a mission:
+   - **Go to person**: finds a person (turns to look if no one is in view), drives up to them, and keeps following.
+   - **Get water**: opens the gripper, finds a bottle or cup, drives right up to it, closes the gripper, then brings it to a person.
+   - **Stop**: ends the mission and stops the motors.
+   The laptop calls the `mission` cloud function, and the robot's phone picks it up from the `status` variable within about 1.5 s.
+3. **Drive** arrows: tap for a short move, hold to keep going, let go to stop. Pressing an arrow ends any mission.
+4. **Gripper**: open / close both arms.
+5. **Heart rate**: green in range (50-110), yellow within 10 of it, red past that.
+6. **Debug** (closed by default): last command, what the camera sees, distance sensor, raw pulse sensor reading, flip camera, and per-arm servo buttons and angles.
 
-Steering: left/right until the person is in the middle 30% of the frame, forward until they fill 60% of the height, then stop. Tune it in `web/js/config.js`.
+Steering: left/right until the target is in the middle 30% of the frame, forward until a person fills 60% of the height (a bottle 45%), then stop. If it can't find what it's looking for in 10 s, the mission ends. Tune it in `web/js/config.js`.
 
 Safety: every move only runs 600 ms (turns 200 ms, held arrows 1 s) on the robot, so if the phone loses connection the robot stops on its own. The ultrasonic sensor (A1 trig, D10 echo) stops forward driving when something is closer than 30 cm; turns and back still work so it can get out. Without the sensor plugged in, nothing is blocked.
 
 ## Troubleshooting
-- **Console works but the phone doesn't:** the problem is on the page (missing PARTICLE_TOKEN secret, or the device is offline). The error shows next to "Robot:".
+- **Console works but the phone doesn't:** the problem is on the page (missing PARTICLE_TOKEN secret, or the device is offline). The error shows under **Debug → Last command**.
 - **Camera error:** the page has to be https (or localhost), and Safari needs camera permission (Settings → Safari → Camera).
 - **Robot turns the wrong way:** flip `LEFT_DIRECTION` or `RIGHT_DIRECTION` in `firmware/src/config.h`.
 

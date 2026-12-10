@@ -45,17 +45,24 @@ async function getVariable(name) {
   return data.result;
 }
 
-// pulse reading, ex: { bpm: 72, steady: true, ok: true, last: 72 }
-export async function getPulse() {
-  return JSON.parse(await getVariable("pulse"));
+// everything in one read, ex:
+// { mission: "idle", dist: 42.0, pulse: { bpm: 72, steady: true, ok: true, last: 72, ... } }
+export async function getStatus() {
+  return JSON.parse(await getVariable("status"));
 }
 
-// forward, back, left, right or stop (add " hold" for the arrow pad)
+// forward, back, left, right or stop
+// add " hold" for the arrow pad, or " near" to drive right up to the water bottle
 export function sendDrive(cmd) {
   return callFunction("drive", cmd);
 }
 
-// gripper: "left open", "left close", "right open" or "right close"
+// gripper: "open" / "close" for both arms, "left open" etc for one, or "left 40"
 export function sendServo(cmd) {
   return callFunction("servo", cmd);
+}
+
+// mission: "person", "water", "deliver" or "idle"
+export function sendMission(mission) {
+  return callFunction("mission", mission);
 }

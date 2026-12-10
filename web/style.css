@@ -1,49 +1,226 @@
 :root {
-  --bg: #f5f5f2;
+  --bg: #f6f3ef;
   --card: #ffffff;
+  --soft: #f1ede8;       /* buttons and inputs on a card */
   --text: #1d1d1b;
-  --muted: #6b6b66;
-  --accent: #990000;   /* usc cardinal */
-  --ok: #2e7d32;
-  --error: #c62828;
-  --box: #ffcc00;      /* usc gold */
+  --muted: #77736d;
+  --line: rgba(0, 0, 0, 0.08);
+  --accent: #990000;     /* usc cardinal */
+  --gold: #ffcc00;       /* usc gold */
+  --good: #2e9e5b;
+  --warn: #d99a00;
+  --bad: #d63b3b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 20px rgba(0, 0, 0, 0.05);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #121211;
-    --card: #1e1e1c;
-    --text: #f0f0ec;
-    --muted: #a0a09a;
-    --ok: #66bb6a;
-    --error: #ef5350;
+    --card: #1d1c1b;
+    --soft: #2a2927;
+    --text: #f2f0ec;
+    --muted: #a19d97;
+    --line: rgba(255, 255, 255, 0.08);
+    --good: #4cc27c;
+    --warn: #f2b630;
+    --bad: #f06363;
+    --shadow: none;
   }
 }
 
 * { box-sizing: border-box; }
 
 body {
-  margin: 0;
-  padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+  max-width: 1040px;
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, system-ui, sans-serif;
-  max-width: 640px;
-  overflow-wrap: anywhere;   /* long text like the token or errors wraps instead of running off */
-  margin-inline: auto;
+  font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;   /* long errors wrap instead of running off */
 }
 
-h1 { font-size: 1.4rem; margin: 0; }
-h2 { font-size: 1rem; margin: 0 0 8px; }
+h1 { font-size: 1.35rem; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 0.8rem; margin: 0 0 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+h3 { font-size: 0.95rem; margin: 18px 0 4px; }
 p { margin: 4px 0; }
 .muted { color: var(--muted); font-size: 0.9rem; }
+.center { text-align: center; }
+[hidden] { display: none !important; }
 
-/* video and canvas are stacked so the boxes line up with the people */
+
+/* ---------- header: logo, name, online pill ---------- */
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.logo { width: 48px; height: 48px; border-radius: 14px; }
+.title { flex: 1; min-width: 0; }
+.tagline { color: var(--muted); font-size: 0.85rem; margin: 0; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.pill.online::before { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
+.pill.offline::before { background: var(--bad); }
+
+
+/* ---------- layout: one column on a phone, two on a laptop ---------- */
+
+.layout {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr;
+  grid-template-areas: "missions" "heart" "camera" "drive" "gripper" "debug";
+}
+@media (min-width: 860px) {
+  .layout {
+    grid-template-columns: 1.3fr 1fr;
+    grid-template-areas:
+      "missions heart"
+      "camera   drive"
+      "camera   gripper"
+      "debug    debug";
+    align-items: start;
+  }
+}
+.missions { grid-area: missions; }
+.heart { grid-area: heart; }
+.camera-card { grid-area: camera; }
+.drive { grid-area: drive; }
+.gripper { grid-area: gripper; }
+.debug { grid-area: debug; }
+
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+
+/* ---------- buttons ---------- */
+
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.08s, background 0.15s;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+button:active { transform: scale(0.97); }
+button:disabled { opacity: 0.4; cursor: default; }
+button.primary { background: var(--accent); color: #fff; padding: 12px 22px; }
+
+/* red while pressed, until the robot answers */
+.held { background: var(--accent) !important; color: #fff !important; }
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+
+/* ---------- missions ---------- */
+
+.mission-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.mission-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 10px;
+  font-size: 1.05rem;
+  border: 2px solid transparent;
+}
+.mission-grid .icon { font-size: 2rem; line-height: 1; }
+.mission-grid button.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+}
+
+.stop {
+  width: 100%;
+  margin-top: 10px;
+  background: transparent;
+  color: var(--bad);
+  box-shadow: 0 0 0 2px var(--bad) inset;
+}
+.mission-now { margin-top: 12px; }
+.mission-now strong { margin-right: 6px; }
+
+
+/* ---------- heart rate: big colored number, heart beats at the same speed ---------- */
+
+.bpm-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.heart-icon {
+  font-size: 2rem;
+  color: var(--muted);
+  display: inline-block;
+}
+.bpm {
+  font-size: 3.6rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.unit { color: var(--muted); font-weight: 700; }
+
+.heart.good .bpm, .heart.good .heart-icon { color: var(--good); }
+.heart.warn .bpm, .heart.warn .heart-icon { color: var(--warn); }
+.heart.bad .bpm, .heart.bad .heart-icon { color: var(--bad); }
+.heart.beating .heart-icon { animation: beat var(--beat, 0.8s) ease-out infinite; }
+
+@keyframes beat {
+  0% { transform: scale(1); }
+  15% { transform: scale(1.25); }
+  30% { transform: scale(1); }
+}
+
+
+/* ---------- camera: video and canvas stacked so the boxes line up ---------- */
+
+.camera-card { padding: 8px; }
 .camera {
   position: relative;
-  margin: 12px 0;
   background: #000;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
   aspect-ratio: 4 / 3;
 }
@@ -54,91 +231,83 @@ p { margin: 4px 0; }
   height: 100%;
   object-fit: contain;
 }
+.camera-off {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+  color: #eee;
+  background: radial-gradient(circle at 50% 40%, #2b1414, #0d0d0d);
+}
+.camera-off .muted { color: #9a9a9a; }
 .command {
   position: absolute;
   left: 50%;
-  bottom: 10px;
+  bottom: 12px;
   transform: translateX(-50%);
   padding: 6px 16px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(0, 0, 0, 0.6);
   color: #fff;
-  font-size: 1.4rem;
+  font-size: 1.2rem;
   font-weight: 700;
   text-transform: uppercase;
+  backdrop-filter: blur(6px);
 }
 
-button {
-  font: inherit;
-  font-weight: 600;
-  padding: 12px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--card);
-  color: var(--text);
-  box-shadow: 0 0 0 1px rgba(127, 127, 127, 0.3) inset;
-}
-button:disabled { opacity: 0.4; }
-button.drive { background: var(--accent); color: #fff; box-shadow: none; }
-button.drive.on { background: var(--error); }
 
-.controls {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.controls .drive { grid-column: span 2; font-size: 1.1rem; }
+/* ---------- drive pad: forward on top, left stop right, back on the bottom ---------- */
 
-.status, .heart, .manual, .servos {
-  margin-top: 12px;
-  padding: 12px;
-  background: var(--card);
-  border-radius: 12px;
-}
-.ok { color: var(--ok); }
-.error { color: var(--error); }
-
-/* heart rate: big number, status underneath */
-.bpm { font-size: 2.6rem; font-weight: 700; margin: 0; }
-.bpm small { font-size: 1rem; font-weight: 600; color: var(--muted); }
-
-/* d-pad: forward on top, left stop right, back on the bottom */
 .pad {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, 72px);
+  grid-auto-rows: 64px;
   gap: 8px;
+  justify-content: center;
 }
 .pad [data-arrow="forward"] { grid-column: 2; grid-row: 1; }
 .pad [data-arrow="left"] { grid-column: 1; grid-row: 2; }
-.pad [data-cmd="stop"] { grid-column: 2; grid-row: 2; }
+.pad [data-cmd="stop"] { grid-column: 2; grid-row: 2; color: var(--bad); }
 .pad [data-arrow="right"] { grid-column: 3; grid-row: 2; }
 .pad [data-arrow="back"] { grid-column: 2; grid-row: 3; }
 
 /* big arrows, and no zoom, text select or long-press menu while holding */
-.pad [data-arrow] {
-  min-height: 64px;
-  font-size: 1.8rem;
+.pad button {
+  font-size: 1.6rem;
+  border-radius: 18px;
   touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
 }
-.pad .held, .servos .held { background: var(--accent); color: #fff; box-shadow: none; }
+.drive .muted { margin-top: 10px; }
 
-/* gripper: open and close side by side */
-.gripper-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+
+/* ---------- debug: closed by default ---------- */
+
+.debug summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--muted);
+  list-style: none;
 }
+.debug summary::before { content: "▸ "; }
+.debug[open] summary::before { content: "▾ "; }
+.debug[open] summary { margin-bottom: 12px; }
+.debug-lines { font-size: 0.9rem; margin-bottom: 10px; }
+.ok { color: var(--good); }
+.error { color: var(--bad); }
 
-/* servo debug rows: servo name on the left, then buttons or an angle box */
+/* servo rows: servo name on the left, then buttons or an angle box */
 .servo-row {
   display: grid;
   grid-template-columns: 4rem 1fr 1fr;
   gap: 8px;
   align-items: center;
   margin-top: 8px;
+  max-width: 420px;
 }
 .servo-row span { font-weight: 600; }
 .servo-row input {
@@ -146,14 +315,8 @@ button.drive.on { background: var(--error); }
   padding: 10px;
   font: inherit;
   font-size: 16px;   /* under 16px makes iphone safari zoom in */
-  border: 1px solid rgba(127, 127, 127, 0.4);
-  border-radius: 8px;
-  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
   color: var(--text);
 }
-.servos button {
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-

@@ -5,91 +5,123 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Check-In Robot</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="logo.svg">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Check-In Robot</h1>
-    <p id="model-status" class="muted">loading model...</p>
+  <header class="top">
+    <img src="logo.svg" class="logo" alt="">
+    <div class="title">
+      <h1>Check-In Robot</h1>
+      <p class="tagline">your home check-in buddy</p>
+    </div>
+    <!-- robot online / offline -->
+    <span id="connection" class="pill">connecting...</span>
   </header>
 
-  <!-- camera with the detection boxes drawn on top -->
-  <section class="camera">
-    <video id="video" playsinline muted autoplay></video>
-    <canvas id="overlay"></canvas>
-    <div id="command" class="command">--</div>
-  </section>
+  <main class="layout">
+    <!-- missions: any device can start one, the phone on the robot does the driving -->
+    <section class="card missions">
+      <h2>Missions</h2>
+      <div class="mission-grid">
+        <button data-mission="person"><span class="icon">🧍</span>Go to person</button>
+        <button data-mission="water"><span class="icon">💧</span>Get water</button>
+      </div>
+      <button id="stop-btn" class="stop">Stop</button>
+      <p class="mission-now">
+        <strong id="mission-label">Ready</strong>
+        <span id="mission-detail" class="muted">pick a mission</span>
+      </p>
+    </section>
 
-  <section class="controls">
-    <button id="camera-btn">Start camera</button>
-    <button id="flip-btn" disabled>Flip camera</button>
-    <button id="drive-btn" class="drive" disabled>Start driving</button>
-  </section>
+    <!-- heart rate from the pulse sensor, green / yellow / red -->
+    <section id="heart" class="card heart">
+      <h2>Heart rate</h2>
+      <div class="bpm-row">
+        <span class="heart-icon">♥</span>
+        <span id="bpm" class="bpm">—</span>
+        <span class="unit">BPM</span>
+      </div>
+      <p id="pulse-status" class="muted">rest a finger on the sensor</p>
+    </section>
 
-  <section class="status">
-    <p>Person: <span id="person-status">--</span></p>
-    <p>Robot: <span id="link-status">not sending</span></p>
-    <p class="muted"><span id="fps">0</span> fps</p>
-  </section>
+    <!-- camera with the detection boxes drawn on top -->
+    <section class="card camera-card">
+      <div class="camera">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+        <div id="command" class="command" hidden>--</div>
+        <div id="camera-off" class="camera-off">
+          <p>Open this on the phone on the robot<br>so it can see where to go</p>
+          <button id="camera-btn" class="primary">Start camera</button>
+          <p id="model-status" class="muted">loading model...</p>
+        </div>
+      </div>
+    </section>
 
-  <!-- heart rate from the pulse sensor on the robot -->
-  <section class="heart">
-    <h2>Heart rate</h2>
-    <p class="bpm"><span id="bpm">--</span> <small>BPM</small></p>
-    <p id="pulse-status" class="muted">waiting for the robot...</p>
-    <p class="muted">last reading: <span id="pulse-last">--</span></p>
-    <p class="muted">sensor: <span id="pulse-raw">--</span></p>
-  </section>
+    <!-- drive by hand: tap for a short move, hold to keep going, let go to stop -->
+    <section class="card drive">
+      <h2>Drive</h2>
+      <div id="pad" class="pad">
+        <button data-arrow="forward" aria-label="forward">↑</button>
+        <button data-arrow="left" aria-label="left">←</button>
+        <button data-cmd="stop" aria-label="stop">■</button>
+        <button data-arrow="right" aria-label="right">→</button>
+        <button data-arrow="back" aria-label="back">↓</button>
+      </div>
+      <p class="muted center">hold an arrow to keep going</p>
+    </section>
 
-  <!-- drive by hand: tap for a short move, hold to keep going, let go to stop -->
-  <section class="manual">
-    <h2>Drive by hand</h2>
-    <div id="pad" class="pad">
-      <button data-arrow="forward" aria-label="forward">↑</button>
-      <button data-arrow="left" aria-label="left">←</button>
-      <button data-cmd="stop">Stop</button>
-      <button data-arrow="right" aria-label="right">→</button>
-      <button data-arrow="back" aria-label="back">↓</button>
-    </div>
-    <p class="muted">hold an arrow to keep going, let go to stop</p>
-  </section>
+    <!-- gripper: open / close both arms together -->
+    <section id="servos" class="card gripper">
+      <h2>Gripper</h2>
+      <div class="two">
+        <button data-gripper="open">Open</button>
+        <button data-gripper="close">Close</button>
+      </div>
+    </section>
 
-  <!-- gripper: open / close both arms together -->
-  <section id="servos" class="servos">
-    <h2>Gripper</h2>
-    <div class="gripper-row">
-      <button data-gripper="open">Open</button>
-      <button data-gripper="close">Close</button>
-    </div>
-  </section>
+    <!-- everything for testing, closed unless you need it -->
+    <details class="card debug">
+      <summary>Debug</summary>
 
-  <!-- servo debug: move one arm at a time, or type an angle to calibrate -->
-  <section id="servo-debug" class="servos">
-    <h2>Servo debug</h2>
-    <div class="servo-row">
-      <span>Left</span>
-      <button data-servo="left" data-action="open">Open</button>
-      <button data-servo="left" data-action="close">Close</button>
-    </div>
-    <div class="servo-row">
-      <span>Right</span>
-      <button data-servo="right" data-action="open">Open</button>
-      <button data-servo="right" data-action="close">Close</button>
-    </div>
+      <div class="debug-lines">
+        <p>Last command: <span id="link-status">--</span></p>
+        <p>Camera sees: <span id="seeing">--</span> (<span id="fps">0</span> fps)</p>
+        <p>Distance ahead: <span id="distance">--</span></p>
+        <p>Pulse sensor: <span id="pulse-raw">--</span></p>
+      </div>
+      <button id="flip-btn" disabled>Flip camera</button>
 
-    <!-- calibrate: type an angle and the servo goes straight there -->
-    <p class="muted">calibrate: type an angle (0-180) and press Go</p>
-    <div class="servo-row">
-      <span>Left</span>
-      <input data-angle="left" type="number" min="0" max="180" step="1" inputmode="numeric" placeholder="90">
-      <button data-go="left">Go</button>
-    </div>
-    <div class="servo-row">
-      <span>Right</span>
-      <input data-angle="right" type="number" min="0" max="180" step="1" inputmode="numeric" placeholder="90">
-      <button data-go="right">Go</button>
-    </div>
-  </section>
+      <!-- move one arm at a time, or type an angle to calibrate -->
+      <div id="servo-debug" class="servo-debug">
+        <h3>Servos</h3>
+        <div class="servo-row">
+          <span>Left</span>
+          <button data-servo="left" data-action="open">Open</button>
+          <button data-servo="left" data-action="close">Close</button>
+        </div>
+        <div class="servo-row">
+          <span>Right</span>
+          <button data-servo="right" data-action="open">Open</button>
+          <button data-servo="right" data-action="close">Close</button>
+        </div>
+
+        <p class="muted">calibrate: type an angle (0-180) and press Go</p>
+        <div class="servo-row">
+          <span>Left</span>
+          <input data-angle="left" type="number" min="0" max="180" step="1" inputmode="numeric" placeholder="90">
+          <button data-go="left">Go</button>
+        </div>
+        <div class="servo-row">
+          <span>Right</span>
+          <input data-angle="right" type="number" min="0" max="180" step="1" inputmode="numeric" placeholder="90">
+          <button data-go="right">Go</button>
+        </div>
+      </div>
+    </details>
+  </main>
 
   <!-- tensorflow.js and the coco-ssd model (no api key needed) -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>

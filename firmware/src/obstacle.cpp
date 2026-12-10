@@ -60,6 +60,10 @@ float getDistance() {
 }
 
 // no reading counts as clear so the robot still drives without the sensor
+bool obstacleWithin(float limit) {
+    return distance > 0 && distance < limit;
+}
+
 bool obstacleAhead() {
-    return distance > 0 && distance < STOP_DISTANCE;
+    return obstacleWithin(STOP_DISTANCE);
 }

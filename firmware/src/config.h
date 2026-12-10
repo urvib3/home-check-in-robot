@@ -43,6 +43,9 @@ const int PIN_ECHO = D10;
 // forward stops when something is closer than this (30 cm = about a foot)
 const float STOP_DISTANCE = 30.0;
 
+// when going in to grab the water bottle ("forward near"), it can get this close instead
+const float GRAB_DISTANCE = 8.0;
+
 // time between pings, an echo can take up to about 38 ms
 const unsigned long PING_INTERVAL = 60;
 

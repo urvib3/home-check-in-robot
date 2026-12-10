@@ -11,6 +11,8 @@ SerialLogHandler logHandler(LOG_LEVEL_WARN);
 #include "pulse.h"
 #include "speaker.h"
 #include "checkin.h"
+#include "mission.h"
+#include "status.h"
 
 /*
   home check-in robot (TAC 348 final project)
@@ -22,6 +24,9 @@ SerialLogHandler logHandler(LOG_LEVEL_WARN);
   the arrow pad on the same page sends "forward hold" etc while an arrow is held
 
   test without the phone: console.particle.io -> device -> functions -> drive -> "left"
+
+  missions: the page (laptop or phone) calls "mission" with person or water,
+  the phone on the robot reads it from the "status" variable and does the driving
 */
 
 // how many drive commands have come in (shown on the oled)
@@ -51,13 +56,27 @@ int servoFunction(String cmd) {
     return result;
 }
 
+// cloud function "mission", called by the buttons on the page (laptop or phone)
+// "person", "water", "deliver" or "idle", the phone on the robot reads it and drives
+// idle also stops the motors right away
+// returns 1 if it worked, -1 for an unknown mission
+int missionFunction(String cmd) {
+    int result = missionCommand(cmd);
+    if (result == 1 && getMission() == "idle") {
+        stopDrive();
+    }
+    Serial.println("mission: " + cmd + " -> " + String(result));
+    return result;
+}
+
 void setup() {
     Serial.begin(9600);
 
     // register first so the function shows up as soon as we're connected
     Particle.function("drive", driveFunction);
     Particle.function("servo", servoFunction);
-    Particle.variable("pulse", pulseJson);
+    Particle.function("mission", missionFunction);
+    Particle.variable("status", statusJson);
 
     setupObstacle();
     setupDrive();

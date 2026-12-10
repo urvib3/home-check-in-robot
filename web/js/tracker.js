@@ -1,13 +1,13 @@
-// follows the same person from frame to frame, and goes looking when they walk out of view
+// follows the same target (person or bottle) from frame to frame, and goes looking when it's out of view
 import { CENTER_TOLERANCE, LOST_FRAMES, MAX_JUMP, MOVE_THRESHOLD, SEARCH_TIME_MS } from "./config.js";
 import { centerOffset } from "./steering.js";
 
-let lastOffset = null;   // where our person was last seen (-0.5 to 0.5), null = no one yet
-let lastSide = 0;        // which way they went: -1 = left, 1 = right, 0 = don't know
+let lastOffset = null;   // where our target was last seen (-0.5 to 0.5), null = not seen yet
+let lastSide = 0;        // which way it went: -1 = left, 1 = right, 0 = don't know
 let missedFrames = 0;
-let searchStart = 0;     // when we started turning to look for them, 0 = not searching
+let searchStart = 0;     // when we started turning to look for it, 0 = not searching
 
-// forget everyone, call when driving starts
+// forget everything, call when a mission starts
 export function resetTracker() {
   lastOffset = null;
   lastSide = 0;
@@ -15,35 +15,35 @@ export function resetTracker() {
   searchStart = 0;
 }
 
-// pick the person to follow this frame, or null if they're not in view
-// stays on the same person: the one closest to where ours was last frame
-// if ours is gone, give them LOST_FRAMES to come back before switching to someone else
-// first person (or someone new after that) is the biggest box
-// robotTurning: the robot is turning, so people slide across the frame on their own
-export function followTarget(people, frameWidth, robotTurning) {
-  if (people.length === 0) return null;
+// pick the target to follow this frame, or null if it's not in view
+// stays on the same one: the one closest to where ours was last frame
+// if ours is gone, give it LOST_FRAMES to come back before switching to another
+// the first one (or a new one after that) is the biggest box
+// robotTurning: the robot is turning, so things slide across the frame on their own
+export function followTarget(things, frameWidth, robotTurning) {
+  if (things.length === 0) return null;
 
   let target = null;
   if (lastOffset !== null) {
     let bestJump = MAX_JUMP;
-    for (const person of people) {
-      const jump = Math.abs(centerOffset(person.bbox, frameWidth) - lastOffset);
+    for (const thing of things) {
+      const jump = Math.abs(centerOffset(thing.bbox, frameWidth) - lastOffset);
       if (jump <= bestJump) {
-        target = person;
+        target = thing;
         bestJump = jump;
       }
     }
   }
   if (!target) {
     if (lastOffset !== null && missedFrames + 1 < LOST_FRAMES) return null;
-    target = biggest(people);
+    target = biggest(things);
   }
 
   remember(centerOffset(target.bbox, frameWidth), robotTurning);
   return target;
 }
 
-// the direction they're heading: which way they're moving if they're moving,
+// the direction it's heading: which way it's moving if it's moving,
 // otherwise which side of the frame they're on
 // (while the robot turns everyone slides, so only the side counts)
 function remember(offset, robotTurning) {
@@ -58,31 +58,32 @@ function remember(offset, robotTurning) {
   searchStart = 0;
 }
 
-// closest person is probably the one with the biggest box
-function biggest(people) {
-  let best = people[0];
-  for (const person of people) {
-    if (area(person) > area(best)) best = person;
+// the closest one is probably the biggest box
+function biggest(things) {
+  let best = things[0];
+  for (const thing of things) {
+    if (area(thing) > area(best)) best = thing;
   }
   return best;
 }
 
-function area(person) {
-  const [, , w, h] = person.bbox;
+function area(thing) {
+  const [, , w, h] = thing.bbox;
   return w * h;
 }
 
-// what to do when our person isn't in view
+// what to do when our target isn't in view
 // a few missed frames is probably just the model, keep doing the last thing
-// after that turn toward where they went, give up after SEARCH_TIME_MS
+// after that turn toward where it went (right if we never saw it, to look around)
+// returns null after SEARCH_TIME_MS of looking = give up
 export function lostCommand(lastCommand) {
   missedFrames++;
   if (missedFrames < LOST_FRAMES) return lastCommand;
 
   if (!searchStart) searchStart = performance.now();
-  if (lastSide === 0 || performance.now() - searchStart > SEARCH_TIME_MS) {
+  if (performance.now() - searchStart > SEARCH_TIME_MS) {
     resetTracker();
-    return "stop";
+    return null;
   }
   return lastSide < 0 ? "left" : "right";
 }
