@@ -1,8 +1,9 @@
 // main page: camera -> find person -> pick command -> send to the robot
-import { SEND_INTERVAL_MS, EVENT_INTERVAL_MS, LOST_FRAMES } from "./config.js";
+import { SEND_INTERVAL_MS, EVENT_INTERVAL_MS } from "./config.js";
 import { startCamera } from "./camera.js";
 import { loadModel, detectPeople } from "./detector.js";
-import { pickTarget, chooseCommand } from "./steering.js";
+import { chooseCommand } from "./steering.js";
+import { followTarget, lostCommand, resetTracker, searchSide } from "./tracker.js";
 import { drawDetections } from "./overlay.js";
 import { setupPad } from "./pad.js";
 import { loadSettings, defaultSettings, saveSettings, clearSettings, hasSettings, sendDrive, publishEvent, cleanToken, TOKEN_LENGTH } from "./particle.js";
@@ -30,7 +31,6 @@ let driving = false;               // true = actually send commands to the robot
 
 // what we're doing now
 let currentCommand = "stop";
-let missedFrames = 0;
 
 // sending state, only one cloud call at a time
 let sending = false;
@@ -76,15 +76,22 @@ async function sendNow(cmd) {
   lastSendTime = performance.now();
   try {
     // no robot mode: publish an event instead of calling the device
+    let result = 1;
     if (settings.noRobot) {
       await publishEvent(settings, "robot_drive", cmd);
     } else {
-      await sendDrive(settings, cmd);
+      result = await sendDrive(settings, cmd);
     }
     lastSentCommand = cmd;
     sentCount++;
-    const where = settings.noRobot ? "published event" : "sent";
-    setLinkStatus(`${where} ${cmd} (#${sentCount})`, "ok");
+
+    // 0 = the robot's distance sensor says something is in the way
+    if (result === 0) {
+      setLinkStatus(`blocked, something in front (#${sentCount})`, "error");
+    } else {
+      const where = settings.noRobot ? "published event" : "sent";
+      setLinkStatus(`${where} ${cmd} (#${sentCount})`, "ok");
+    }
   } catch (e) {
     // send again next time instead of thinking it worked
     lastSentCommand = null;
@@ -112,22 +119,17 @@ async function detectLoop(id) {
 
   if (modelReady && video.readyState >= 2) {
     const people = await detectPeople(video);
-    const target = pickTarget(people);
+    const turning = currentCommand === "left" || currentCommand === "right";
+    const target = followTarget(people, video.videoWidth, turning);
 
-    // a few missed frames in a row before we give up on the person
-    if (target) {
-      missedFrames = 0;
-      currentCommand = chooseCommand(target, video.videoWidth, video.videoHeight);
-    } else {
-      missedFrames++;
-      if (missedFrames >= LOST_FRAMES) {
-        currentCommand = "stop";
-      }
-    }
+    // person in view: steer toward them, otherwise go look where they went
+    currentCommand = target
+      ? chooseCommand(target, video.videoWidth, video.videoHeight)
+      : lostCommand(currentCommand);
 
     drawDetections(overlay, video, people, target);
     commandText.textContent = currentCommand;
-    personStatus.textContent = target ? `found (${people.length} in view)` : "no one in view";
+    personStatus.textContent = statusText(target, people.length);
 
     if (driving) {
       maybeSend(currentCommand);
@@ -136,6 +138,12 @@ async function detectLoop(id) {
   }
 
   requestAnimationFrame(() => detectLoop(id));
+}
+
+function statusText(target, count) {
+  if (target) return `following (${count} in view)`;
+  if (searchSide()) return `lost, looking ${searchSide()}`;
+  return "no one in view";
 }
 
 function countFrame() {
@@ -190,6 +198,7 @@ driveBtn.addEventListener("click", async () => {
 
   if (driving) {
     lastSentCommand = null;
+    resetTracker();
     keepScreenOn();
   } else {
     // stop the robot right away when we stop driving

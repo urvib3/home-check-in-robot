@@ -1,6 +1,7 @@
 #include "drive.h"
 #include "config.h"
 #include "motors.h"
+#include "obstacle.h"
 
 // the move that is running, when it started, and how long it lasts
 String currentMove = "stop";
@@ -34,6 +35,12 @@ int driveCommand(String cmd) {
         return 1;
     }
 
+    // something in the way, don't go forward (turns and back still work)
+    if (cmd == "forward" && obstacleAhead()) {
+        stopDrive();
+        return 0;
+    }
+
     if (cmd == "forward") {
         driveForward();
         moveDuration = MOVE_TIME;
@@ -59,6 +66,11 @@ int driveCommand(String cmd) {
 }
 
 void updateDrive() {
+    // something showed up in front while driving forward, stop
+    if (currentMove == "forward" && obstacleAhead()) {
+        stopDrive();
+    }
+
     // move is over and no new command renewed it, stop
     if (moveDuration > 0 && millis() - moveStartTime >= moveDuration) {
         stopDrive();

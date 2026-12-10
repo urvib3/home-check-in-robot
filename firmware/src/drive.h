@@ -9,10 +9,11 @@ void setupDrive();
 
 // start a move: "forward", "back", "left", "right" or "stop"
 // add " hold" (ex: "left hold") for a longer move from the arrow pad
-// returns 1 if it worked, -1 for an unknown command
+// returns 1 if it worked, 0 if forward is blocked by an obstacle, -1 for an unknown command
 int driveCommand(String cmd);
 
 // call every loop, stops the motors once the current move is over
+// or when something gets too close while going forward
 void updateDrive();
 
 // the move that is running now ("stop" if none)

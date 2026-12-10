@@ -35,6 +35,20 @@ const unsigned long TURN_TIME = 200;
 // still stops on its own if the phone stops sending
 const unsigned long HOLD_TIME = 1000;
 
+// hc-sr04 ultrasonic sensor on the front
+// VCC from VUSB (5V), echo through a divider so D10 only sees 3.3V
+const int PIN_TRIG = A1;
+const int PIN_ECHO = D10;
+
+// forward stops when something is closer than this (30 cm = about a foot)
+const float STOP_DISTANCE = 30.0;
+
+// time between pings, an echo can take up to about 38 ms
+const unsigned long PING_INTERVAL = 60;
+
+// no echo for this long means the sensor is unplugged, stop blocking
+const unsigned long READING_TIMEOUT = 500;
+
 // qwiic oled has reset hard-wired so pick any unused pin
 #define PIN_RESET 9
 #define DC_JUMPER 1

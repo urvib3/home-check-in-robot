@@ -17,6 +17,7 @@ firmware/                Photon 2 code (open this folder in Particle Workbench)
   src/config.h           pins and timing for the whole robot
   src/motors.h/.cpp      motors: forward, reverse, turn, stop helpers
   src/drive.h/.cpp       timed moves on top of motors, stop on their own
+  src/obstacle.h/.cpp    hc-sr04 distance, blocks forward under 30 cm
   src/display.h/.cpp     OLED: shows the last phone command
 web/                     phone page (GitHub Pages)
   index.html, style.css
@@ -24,6 +25,7 @@ web/                     phone page (GitHub Pages)
   js/camera.js           phone camera
   js/detector.js         COCO-SSD person detection
   js/steering.js         person position -> drive command
+  js/tracker.js          follows the same person, searches the way they went
   js/particle.js         Particle Cloud calls + saved device ID/token
   js/overlay.js          draws the boxes over the video
   js/pad.js              arrow pad: hold an arrow to keep driving
@@ -60,7 +62,7 @@ These are saved only on that phone (localStorage). **Never put a token in the co
 
 Steering: left/right until the person is in the middle 30% of the frame, forward until they fill 60% of the height, then stop. Tune it in `web/js/config.js`.
 
-Safety: every move only runs 600 ms (turns 200 ms, held arrows 1 s) on the robot, so if the phone loses connection the robot stops on its own. The ultrasonic stop comes in the next build step.
+Safety: every move only runs 600 ms (turns 200 ms, held arrows 1 s) on the robot, so if the phone loses connection the robot stops on its own. The ultrasonic sensor (A1 trig, D10 echo) stops forward driving when something is closer than 30 cm; turns and back still work so it can get out. Without the sensor plugged in, nothing is blocked.
 
 ## Troubleshooting
 - **Console works but the phone doesn't:** the problem is on the page (token, device ID, or the device is offline). The error shows next to "Robot:".

@@ -24,6 +24,16 @@ export const EVENT_INTERVAL_MS = 1500;
 // and a renew is skipped while the last call is still going
 export const HOLD_RENEW_MS = 300;
 
-// frames in a row with no person before we say "stop"
-// (one missed frame shouldn't stop the robot)
+// frames in a row with no person before we go looking for them
+// (one missed frame shouldn't change anything)
 export const LOST_FRAMES = 5;
+
+// same person if their middle moved less than this between frames
+// (0.25 = a quarter of the frame width), anyone farther counts as someone else
+export const MAX_JUMP = 0.25;
+
+// person counts as walking sideways if their middle moves more than this in one frame
+export const MOVE_THRESHOLD = 0.02;
+
+// how long to turn looking for someone who walked out of view before giving up
+export const SEARCH_TIME_MS = 6000;

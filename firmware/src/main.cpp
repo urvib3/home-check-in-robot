@@ -6,6 +6,7 @@ SerialLogHandler logHandler(LOG_LEVEL_WARN);
 #include "config.h"
 #include "drive.h"
 #include "display.h"
+#include "obstacle.h"
 
 /*
   home check-in robot (TAC 348 final project)
@@ -23,13 +24,15 @@ SerialLogHandler logHandler(LOG_LEVEL_WARN);
 int commandCount = 0;
 
 // cloud function "drive", called by the phone page
-// returns 1 if it worked, -1 for an unknown command
+// returns 1 if it worked, 0 if blocked by an obstacle, -1 for an unknown command
 int driveFunction(String cmd) {
     int result = driveCommand(cmd);
     if (result == 1) {
         commandCount++;
         // current move, so "left hold" shows as "left"
         showCommand(getCurrentMove(), commandCount);
+    } else if (result == 0) {
+        showCommand("blocked", commandCount);
     }
     Serial.println("drive: " + cmd + " -> " + String(result));
     return result;
@@ -41,12 +44,16 @@ void setup() {
     // register first so the function shows up as soon as we're connected
     Particle.function("drive", driveFunction);
 
+    setupObstacle();
     setupDrive();
     setupDisplay();
     Serial.println("Setup complete");
 }
 
 void loop() {
+    // read the distance first so drive can stop for anything in the way
+    updateObstacle();
+
     // stops the motors when the current move runs out
     updateDrive();
 }

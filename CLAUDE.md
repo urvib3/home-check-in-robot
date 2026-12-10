@@ -64,9 +64,9 @@ From the Particle Photon 2 datasheet:
 | Micro OLED + DHT20 | SDA / SCL | D0 / D1 | Shared I2C bus, 3.3 V |
 | RFID RC522 | SDA(SS) / SCK / MOSI / MISO / RST | D5 / D4 / D2 / D3 / 3.3 V | SPI1, 3.3 V only. RST tied high to free a pin |
 | Pulse sensor | Signal | A0 | 3.3 V |
-| HC-SR04 | Trig / Echo | D15 / D16 | VCC from VUSB (5 V). Echo through a divider: 1 kΩ to D16, then 2 × 1 kΩ in series from D16 to GND |
-| Claw servo | Signal | A2 | Power from VUSB |
-| Medicine door servo | Signal | A5 | Power from VUSB |
+| HC-SR04 | Trig / Echo | A1 / D10 | VCC from VUSB (5 V). Echo through a divider: 1 kΩ to D10, then 2 × 1 kΩ in series from D10 to GND. Forward stops under 30 cm (obstacle.cpp) |
+| Claw servo | Signal (white) | D15 (MOSI) | Red to VUSB, black to GND |
+| Medicine door servo | Signal (white) | D16 (MISO) | Red to VUSB, black to GND |
 | TB6612FNG | AIN1 / AIN2 / PWMA / BIN1 / BIN2 / PWMB | D6 / D7 / A2 / D5 / D4 / A5 | Wired like the a9 BLE car (A = left, B = right). STBY and VCC from 3.3 V, VM from Li+. Left motor red → A02, black → A01; right motor red → B01, black → B02 (flipped because the motors face opposite ways) |
 | Speaker | + | D9 (RX) | Through a 330 Ω resistor. Drive the tone in software, not with PWM, to avoid the shared timer |
 | Medicine LED | Anode | D6 | 330 Ω to GND (active-high) |
@@ -75,7 +75,7 @@ From the Particle Photon 2 datasheet:
 
 All grounds are common: Photon 2 GND, motor driver GND, servo GND, sensors.
 
-Conflict to fix: the motor wiring now uses A2, A5 and D4–D7, which this table also gives to the servos, RFID (SPI1) and the medicine/water LEDs. Those parts need new pins, and the motor PWM now shares the PWM timer with the servos.
+Conflict to fix: the motor wiring uses D4–D7, which this table also gives to RFID (SPI1) and the medicine/water LEDs. The motor PWM (A2, A5) shares the PWM timer with the servos (D15, D16), so it runs at 50 Hz once the servos start.
 
 ## Power
 - The iPhone (USB-C) or a small USB power bank plugs into the Photon 2 USB port with a USB-C to micro-USB cable.
@@ -159,7 +159,7 @@ Match the student's other TAC 348 labs: short lowercase `//` comments above func
 ## Testing tips
 - Test each Particle function from console.particle.io before using the phone page.
 - If the console works but the phone does not, the problem is the page (token, device ID or request format).
-- Check the HC-SR04 echo divider with a multimeter before connecting it to D16.
+- Check the HC-SR04 echo divider with a multimeter before connecting it to D10.
 
 ## Final deliverables (from the course page)
 Workbench project with firmware, screenshots of the dashboard and interface, technical walkthrough video, developer documentation for a future TAC 348 student, a 30–60 second highlight video, and a 10-minute in-person demo during the final exam slot.
