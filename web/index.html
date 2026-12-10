@@ -58,6 +58,19 @@
       <button data-servo="right" data-action="open">Open</button>
       <button data-servo="right" data-action="close">Close</button>
     </div>
+
+    <!-- calibrate: type an angle and the servo goes straight there -->
+    <p class="muted">calibrate: type an angle (0-180) and press Go</p>
+    <div class="servo-row">
+      <span>Left</span>
+      <input data-angle="left" type="number" min="0" max="180" step="1" inputmode="numeric" placeholder="90">
+      <button data-go="left">Go</button>
+    </div>
+    <div class="servo-row">
+      <span>Right</span>
+      <input data-angle="right" type="number" min="0" max="180" step="1" inputmode="numeric" placeholder="90">
+      <button data-go="right">Go</button>
+    </div>
   </section>
 
   <!-- tensorflow.js and the coco-ssd model (no api key needed) -->

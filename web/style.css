@@ -119,7 +119,7 @@ button.drive.on { background: var(--error); }
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.pad .held, .servo-row .held { background: var(--accent); color: #fff; box-shadow: none; }
+.pad .held, .servos .held { background: var(--accent); color: #fff; box-shadow: none; }
 
 /* gripper rows: servo name on the left, open and close buttons */
 .servo-row {
@@ -130,6 +130,16 @@ button.drive.on { background: var(--error); }
   margin-top: 8px;
 }
 .servo-row span { font-weight: 600; }
+.servo-row input {
+  min-width: 0;
+  padding: 10px;
+  font: inherit;
+  font-size: 16px;   /* under 16px makes iphone safari zoom in */
+  border: 1px solid rgba(127, 127, 127, 0.4);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
 .servo-row button {
   user-select: none;
   -webkit-user-select: none;

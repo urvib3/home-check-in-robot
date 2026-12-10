@@ -1,18 +1,38 @@
-// open / close buttons for each gripper servo
+// gripper buttons: open / close each servo, and type an angle to calibrate
 
-// buttons have data-servo="left" or "right" and data-action="open" or "close"
-// onPress(cmd) sends the command, ex: "left open"
+// open / close buttons have data-servo="left" or "right" and data-action="open" or "close"
+// go buttons have data-go="left" or "right" and send the angle typed in the box next to them
+// onPress(cmd) sends the command, ex: "left open" or "right 120"
 // a button turns red from the press until the robot answers, like the arrows
 export function setupServoButtons(section, onPress) {
   section.querySelectorAll("[data-servo]").forEach((button) => {
-    button.addEventListener("pointerdown", () => button.classList.add("held"));
-    // slid off without tapping
-    button.addEventListener("pointerleave", () => button.classList.remove("held"));
+    showPress(button, () => onPress(`${button.dataset.servo} ${button.dataset.action}`));
+  });
 
-    button.addEventListener("click", async () => {
-      button.classList.add("held");
-      await onPress(`${button.dataset.servo} ${button.dataset.action}`);
-      button.classList.remove("held");
-    });
+  section.querySelectorAll("[data-go]").forEach((button) => {
+    const side = button.dataset.go;
+    const input = section.querySelector(`[data-angle="${side}"]`);
+    showPress(button, () => onPress(`${side} ${readAngle(input)}`));
+  });
+}
+
+// whole number from the box, kept between 0 and 180 (empty box = 90)
+function readAngle(input) {
+  const angle = Math.round(Number(input.value || 90));
+  const safe = Math.min(180, Math.max(0, Number.isNaN(angle) ? 90 : angle));
+  input.value = safe;
+  return safe;
+}
+
+// red from the press until send() finishes
+function showPress(button, send) {
+  button.addEventListener("pointerdown", () => button.classList.add("held"));
+  // slid off without tapping
+  button.addEventListener("pointerleave", () => button.classList.remove("held"));
+
+  button.addEventListener("click", async () => {
+    button.classList.add("held");
+    await send();
+    button.classList.remove("held");
   });
 }
