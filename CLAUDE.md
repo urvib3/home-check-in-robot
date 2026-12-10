@@ -67,7 +67,7 @@ From the Particle Photon 2 datasheet:
 | HC-SR04 | Trig / Echo | D15 / D16 | VCC from VUSB (5 V). Echo through a divider: 1 kΩ to D16, then 2 × 1 kΩ in series from D16 to GND |
 | Claw servo | Signal | A2 | Power from VUSB |
 | Medicine door servo | Signal | A5 | Power from VUSB |
-| TB6612FNG | AIN1 / AIN2 / PWMA / BIN1 / BIN2 / PWMB | D6 / D7 / A2 / D5 / D4 / A5 | Wired like the a9 BLE car (A = left, B = right). STBY and VCC from 3.3 V, VM from Li+ |
+| TB6612FNG | AIN1 / AIN2 / PWMA / BIN1 / BIN2 / PWMB | D6 / D7 / A2 / D5 / D4 / A5 | Wired like the a9 BLE car (A = left, B = right). STBY and VCC from 3.3 V, VM from Li+. Left motor red → A02, black → A01; right motor red → B01, black → B02 (flipped because the motors face opposite ways) |
 | Speaker | + | D9 (RX) | Through a 330 Ω resistor. Drive the tone in software, not with PWM, to avoid the shared timer |
 | Medicine LED | Anode | D6 | 330 Ω to GND (active-high) |
 | Water LED | Cathode | D7 | Active-low: 3.3 V → 330 Ω → LED → D7. Write LOW to turn on (keeps D7 high at boot) |

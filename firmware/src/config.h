@@ -6,6 +6,9 @@
 
 // TB6612FNG motor driver (A = left, B = right)
 // same wiring as the a9 ble car, STBY and VCC on 3.3V, VM on Li+
+// left motor: red -> A02, black -> A01
+// right motor: red -> B01, black -> B02
+// leads are flipped on purpose, the motors face opposite ways on the chassis
 const int PIN_AIN1 = D6;
 const int PIN_AIN2 = D7;
 const int PIN_PWMA = A2;
@@ -18,6 +21,7 @@ const int DRIVE_SPEED = 200;
 const int TURN_SPEED = 150;  // lower = slower, more exact turns
 
 // -1 if a wheel spins backward when driving forward
+// (or swap that motor's red and black wires)
 const int LEFT_DIRECTION = 1;
 const int RIGHT_DIRECTION = 1;
 
