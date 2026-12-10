@@ -18,3 +18,8 @@ int getBpm();
 
 // true once PULSE_BEATS beats in a row are close to each other (reading can be trusted)
 bool pulseStable();
+
+// for debugging: the last raw reading (0-4095), how much the wave swings, and beats counted
+int pulseSignal();
+int pulseAmplitude();
+int pulseBeatCount();

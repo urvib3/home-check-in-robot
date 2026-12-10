@@ -20,6 +20,7 @@ const unsigned long MAX_BEAT_GAP = 2000;
 const int MIN_BEATS_FOR_BPM = 3;
 
 // the wave and the last beat
+int lastSignal = 0;
 int waveTop = 0;
 int waveBottom = 4095;
 bool aboveThreshold = false;
@@ -64,6 +65,7 @@ void updatePulse() {
     lastSampleTime = millis();
     unsigned long now = lastSampleTime;
     int signal = analogRead(PIN_PULSE);
+    lastSignal = signal;
 
     // follow the top and bottom of the wave, slowly letting go so it adapts
     waveTop = signal > waveTop ? signal : waveTop - WAVE_DECAY;
@@ -90,6 +92,18 @@ void updatePulse() {
     if (now - lastBeatTime > FINGER_TIMEOUT) {
         clearBeats();
     }
+}
+
+int pulseSignal() {
+    return lastSignal;
+}
+
+int pulseAmplitude() {
+    return waveTop - waveBottom;
+}
+
+int pulseBeatCount() {
+    return gapCount;
 }
 
 bool beatDetected() {

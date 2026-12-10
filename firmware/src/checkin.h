@@ -11,6 +11,7 @@
 void updateCheckin();
 
 // pulse reading for the phone page (the "pulse" cloud variable), ex:
-// {"bpm":72,"steady":true,"ok":true,"last":72}
+// {"bpm":72,"steady":true,"ok":true,"last":72,"raw":2100,"amp":600,"beats":8}
 // bpm = live reading (0 = no finger), last = the last steady reading (0 = none yet)
+// raw, amp, beats = the sensor reading, how much it swings, and beats counted (for debugging)
 String pulseJson();

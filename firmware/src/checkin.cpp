@@ -55,5 +55,6 @@ String pulseJson() {
     String steady = pulseStable() ? "true" : "false";
     String ok = heartRateOk(bpm) ? "true" : "false";
     return "{\"bpm\":" + String(bpm) + ",\"steady\":" + steady + ",\"ok\":" + ok +
-           ",\"last\":" + String(lastSteadyBpm) + "}";
+           ",\"last\":" + String(lastSteadyBpm) + ",\"raw\":" + String(pulseSignal()) +
+           ",\"amp\":" + String(pulseAmplitude()) + ",\"beats\":" + String(pulseBeatCount()) + "}";
 }

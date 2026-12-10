@@ -5,6 +5,7 @@ import { getPulse } from "./particle.js";
 const bpmText = document.getElementById("bpm");
 const statusText = document.getElementById("pulse-status");
 const lastText = document.getElementById("pulse-last");
+const rawText = document.getElementById("pulse-raw");
 
 // one reading, only while the page is on screen so it doesn't use up cloud calls
 async function readPulse() {
@@ -22,6 +23,8 @@ async function readPulse() {
 function showPulse(pulse) {
   bpmText.textContent = pulse.steady ? pulse.bpm : "--";
   lastText.textContent = pulse.last > 0 ? `${pulse.last} BPM` : "--";
+  // raw reading (0-4095), how much it swings, and beats counted, for checking the wiring
+  rawText.textContent = `reading ${pulse.raw}, swing ${pulse.amp}, beats ${pulse.beats}`;
 
   if (pulse.bpm === 0) {
     statusText.textContent = "no finger on the sensor";
