@@ -39,6 +39,13 @@ export function clearSettings() {
   }
 }
 
+// particle tokens are 40 letters and numbers
+// drops spaces, quotes or "Bearer" that can sneak in when pasting
+export const TOKEN_LENGTH = 40;
+export function cleanToken(token) {
+  return token.replace(/^\s*bearer\s+/i, "").replace(/[^a-z0-9]/gi, "");
+}
+
 // no robot mode only needs the token
 export function hasSettings(settings) {
   return settings.token !== "" && (settings.noRobot || settings.deviceId !== "");

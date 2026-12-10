@@ -5,7 +5,7 @@ import { loadModel, detectPeople } from "./detector.js";
 import { pickTarget, chooseCommand } from "./steering.js";
 import { drawDetections } from "./overlay.js";
 import { setupPad } from "./pad.js";
-import { loadSettings, defaultSettings, saveSettings, clearSettings, hasSettings, sendDrive, publishEvent } from "./particle.js";
+import { loadSettings, defaultSettings, saveSettings, clearSettings, hasSettings, sendDrive, publishEvent, cleanToken, TOKEN_LENGTH } from "./particle.js";
 
 const video = document.getElementById("video");
 const overlay = document.getElementById("overlay");
@@ -242,12 +242,12 @@ function loadSettingsFromLink() {
 
   settings = {
     deviceId: params.get("device") || settings.deviceId,
-    token: params.get("token"),
+    token: cleanToken(params.get("token")),
     noRobot: params.get("norobot") === "1",
   };
   saveSettings(settings);
   history.replaceState(null, "", location.pathname);
-  settingsStatus.textContent = "settings saved from the setup link";
+  settingsStatus.textContent = tokenMessage(settings.token, "settings saved from the setup link");
 }
 
 loadSettingsFromLink();
@@ -255,15 +255,25 @@ deviceIdInput.value = settings.deviceId;
 tokenInput.value = settings.token;
 noRobotInput.checked = settings.noRobot === true;
 
+// warns if the token got cut off or has extra stuff in it
+function tokenMessage(token, okText) {
+  if (token.length !== TOKEN_LENGTH) {
+    return `token should be ${TOKEN_LENGTH} characters but this one is ${token.length}, paste it again`;
+  }
+  return okText;
+}
+
 document.getElementById("save-btn").addEventListener("click", () => {
   settings = {
     deviceId: deviceIdInput.value.trim(),
-    token: tokenInput.value.trim(),
+    token: cleanToken(tokenInput.value),
     noRobot: noRobotInput.checked,
   };
-  settingsStatus.textContent = saveSettings(settings)
+  tokenInput.value = settings.token;
+  const saved = saveSettings(settings)
     ? "saved on this phone"
     : "couldn't save (private browsing?), works until you close the page";
+  settingsStatus.textContent = tokenMessage(settings.token, saved);
 });
 
 document.getElementById("clear-btn").addEventListener("click", () => {
