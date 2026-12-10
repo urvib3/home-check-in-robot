@@ -66,4 +66,17 @@ int driveCommand(String cmd) {
 }
 
 void updateDrive() {
-    // something show
+    // something showed up in front while driving forward, stop
+    if (currentMove == "forward" && obstacleAhead()) {
+        stopDrive();
+    }
+
+    // move is over and no new command renewed it, stop
+    if (moveDuration > 0 && millis() - moveStartTime >= moveDuration) {
+        stopDrive();
+    }
+}
+
+String getCurrentMove() {
+    return currentMove;
+}

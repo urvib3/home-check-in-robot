@@ -61,6 +61,35 @@ const int LEFT_CLOSED_ANGLE = 130;
 const int RIGHT_OPEN_ANGLE = 80;
 const int RIGHT_CLOSED_ANGLE = 120;
 
+// pulse sensor: purple signal wire here, red to 3V3, black to GND
+const int PIN_PULSE = A0;
+
+// time between pulse readings (10 ms = 100 readings a second)
+const unsigned long PULSE_SAMPLE_INTERVAL = 10;
+
+// the wave has to swing at least this much (out of 4095) to count as a finger on the sensor
+const int PULSE_MIN_AMPLITUDE = 100;
+
+// beats averaged into the bpm, all of them have to be within PULSE_TOLERANCE
+// of the average for the reading to count as steady (0.15 = 15%)
+const int PULSE_BEATS = 8;
+const float PULSE_TOLERANCE = 0.15;
+
+// no beat for this long means the finger is off
+const unsigned long FINGER_TIMEOUT = 3000;
+
+// healthy range, outside it the speaker plays the alarm and an "alert" event goes out
+const int HEART_RATE_LOW = 50;
+const int HEART_RATE_HIGH = 110;
+
+// speaker: + leg through a 330 ohm resistor to RX (D9), - leg to GND
+// D9 isn't a pwm pin, so beeping can't change the servos' pwm timer
+const int PIN_SPEAKER = D9;
+
+// soft tick on every heartbeat
+const int TICK_FREQUENCY = 2000;
+const int TICK_LENGTH = 15;
+
 // qwiic oled has reset hard-wired so pick any unused pin
 #define PIN_RESET 9
 #define DC_JUMPER 1

@@ -19,6 +19,10 @@ firmware/                Photon 2 code (open this folder in Particle Workbench)
   src/drive.h/.cpp       timed moves on top of motors, stop on their own
   src/obstacle.h/.cpp    hc-sr04 distance, blocks forward under 30 cm
   src/servos.h/.cpp      gripper (2 servos), "servo" cloud function: open / close each arm
+  src/pulse.h/.cpp       pulse sensor: finds heartbeats, averages bpm, says when it's steady
+  src/speaker.h/.cpp     beeps and short tunes in software (no pwm)
+  src/checkin.h/.cpp     ticks on each heartbeat, then a happy tune or an alarm at the heart's tempo,
+                         publishes heart_rate (and alert if outside 50-110 bpm)
   src/display.h/.cpp     OLED: shows the last phone command
 web/                     phone page (GitHub Pages)
   index.html, style.css

@@ -8,6 +8,9 @@ SerialLogHandler logHandler(LOG_LEVEL_WARN);
 #include "display.h"
 #include "obstacle.h"
 #include "servos.h"
+#include "pulse.h"
+#include "speaker.h"
+#include "checkin.h"
 
 /*
   home check-in robot (TAC 348 final project)
@@ -57,6 +60,8 @@ void setup() {
 
     setupObstacle();
     setupDrive();
+    setupPulse();
+    setupSpeaker();
     setupDisplay();
     Serial.println("Setup complete");
 }
@@ -67,4 +72,9 @@ void loop() {
 
     // stops the motors when the current move runs out
     updateDrive();
+
+    // heart rate check-in: read the pulse, tick on beats, play the result tune
+    updatePulse();
+    updateCheckin();
+    updateSpeaker();
 }
