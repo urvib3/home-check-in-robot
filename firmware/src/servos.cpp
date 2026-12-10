@@ -6,35 +6,33 @@
 
 Servo leftServo;
 Servo rightServo;
-bool servosAttached = false;
 
-// the servos face each other, so the right one mirrors the left
-void moveArms(int angle) {
-    // attach on the first move so the servos don't jump at power on
-    if (!servosAttached) {
-        leftServo.attach(PIN_LEFT_SERVO);
-        rightServo.attach(PIN_RIGHT_SERVO);
-        servosAttached = true;
+// attach on the first move so a servo doesn't jump at power on
+void moveServo(Servo &servo, int pin, int angle) {
+    if (!servo.attached()) {
+        servo.attach(pin);
     }
-    leftServo.write(angle);
-    rightServo.write(180 - angle);
+    servo.write(angle);
 }
 
-// open is the zero position
-void zeroGripper() { moveArms(ZERO_ANGLE); }
-void openGripper() { moveArms(ZERO_ANGLE); }
-void closeGripper() { moveArms(CLOSED_ANGLE); }
+// the right servo faces the other way, so it mirrors the left (180 - angle)
+void openLeft() { moveServo(leftServo, PIN_LEFT_SERVO, OPEN_ANGLE); }
+void closeLeft() { moveServo(leftServo, PIN_LEFT_SERVO, CLOSED_ANGLE); }
+void openRight() { moveServo(rightServo, PIN_RIGHT_SERVO, 180 - OPEN_ANGLE); }
+void closeRight() { moveServo(rightServo, PIN_RIGHT_SERVO, 180 - CLOSED_ANGLE); }
 
 int servoCommand(String cmd) {
     cmd.trim();
     cmd.toLowerCase();
 
-    if (cmd == "zero") {
-        zeroGripper();
-    } else if (cmd == "open") {
-        openGripper();
-    } else if (cmd == "close") {
-        closeGripper();
+    if (cmd == "left open") {
+        openLeft();
+    } else if (cmd == "left close") {
+        closeLeft();
+    } else if (cmd == "right open") {
+        openRight();
+    } else if (cmd == "right close") {
+        closeRight();
     } else {
         return -1;
     }

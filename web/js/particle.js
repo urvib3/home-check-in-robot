@@ -37,7 +37,7 @@ export function sendDrive(cmd) {
   return callFunction("drive", cmd);
 }
 
-// gripper: "zero", "open" or "close"
+// gripper: "left open", "left close", "right open" or "right close"
 export function sendServo(cmd) {
   return callFunction("servo", cmd);
 }

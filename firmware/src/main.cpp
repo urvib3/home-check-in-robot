@@ -40,7 +40,7 @@ int driveFunction(String cmd) {
 }
 
 // cloud function "servo", called by the gripper buttons on the phone page
-// "zero", "open" or "close"
+// "left open", "left close", "right open" or "right close"
 // returns 1 if it worked, -1 for an unknown command
 int servoFunction(String cmd) {
     int result = servoCommand(cmd);

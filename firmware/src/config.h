@@ -56,10 +56,10 @@ const int PIN_LEFT_SERVO = D15;
 const int PIN_RIGHT_SERVO = D16;
 
 // left arm angles (0-180), the right arm mirrors them (180 - angle)
-// zero is also the open position: press zero, then screw the arms on fully open
-// closed needs to be tuned (bigger = pinches tighter)
-const int ZERO_ANGLE = 0;
-const int CLOSED_ANGLE = 90;
+// open is the middle of the range, closed needs to be tuned
+// (if an arm closes outward, set CLOSED_ANGLE to 30 instead)
+const int OPEN_ANGLE = 90;
+const int CLOSED_ANGLE = 150;
 
 // qwiic oled has reset hard-wired so pick any unused pin
 #define PIN_RESET 9

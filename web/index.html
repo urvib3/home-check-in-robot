@@ -49,11 +49,15 @@
   <section id="servos" class="servos">
     <h2>Gripper</h2>
     <div class="servo-row">
-      <button data-servo="zero">Zero</button>
-      <button data-servo="open">Open</button>
-      <button data-servo="close">Close</button>
+      <span>Left</span>
+      <button data-servo="left" data-action="open">Open</button>
+      <button data-servo="left" data-action="close">Close</button>
     </div>
-    <p class="muted">zero = fully open, line the arms up there when you attach them</p>
+    <div class="servo-row">
+      <span>Right</span>
+      <button data-servo="right" data-action="open">Open</button>
+      <button data-servo="right" data-action="close">Close</button>
+    </div>
   </section>
 
   <!-- tensorflow.js and the coco-ssd model (no api key needed) -->
