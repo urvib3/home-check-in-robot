@@ -89,7 +89,7 @@ button.drive.on { background: var(--error); }
 }
 .controls .drive { grid-column: span 2; font-size: 1.1rem; }
 
-.status, .manual, .settings {
+.status, .manual, .servos, .settings {
   margin-top: 12px;
   padding: 12px;
   background: var(--card);
@@ -120,6 +120,16 @@ button.drive.on { background: var(--error); }
   -webkit-touch-callout: none;
 }
 .pad .held { background: var(--accent); color: #fff; box-shadow: none; }
+
+/* servo rows: name on the left, open and close buttons */
+.servo-row {
+  display: grid;
+  grid-template-columns: 4rem 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.servo-row span { font-weight: 600; }
 
 .settings summary { font-weight: 600; }
 .settings label {

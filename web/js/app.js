@@ -6,7 +6,8 @@ import { chooseCommand } from "./steering.js";
 import { followTarget, lostCommand, resetTracker, searchSide } from "./tracker.js";
 import { drawDetections } from "./overlay.js";
 import { setupPad } from "./pad.js";
-import { loadSettings, defaultSettings, saveSettings, clearSettings, hasSettings, sendDrive, publishEvent, cleanToken, TOKEN_LENGTH } from "./particle.js";
+import { setupServoButtons } from "./servos.js";
+import { loadSettings, defaultSettings, saveSettings, clearSettings, hasSettings, sendDrive, sendServo, publishEvent, cleanToken, TOKEN_LENGTH } from "./particle.js";
 
 const video = document.getElementById("video");
 const overlay = document.getElementById("overlay");
@@ -239,6 +240,26 @@ function releaseArrow() {
 }
 
 setupPad(document.getElementById("pad"), holdArrow, releaseArrow);
+
+
+// ---------- servos ----------
+
+// one call per tap, no robot mode publishes it as an event instead
+async function moveServo(cmd) {
+  if (needSettings()) return;
+  try {
+    if (settings.noRobot) {
+      await publishEvent(settings, "robot_servo", cmd);
+    } else {
+      await sendServo(settings, cmd);
+    }
+    setLinkStatus(`servo: ${cmd}`, "ok");
+  } catch (e) {
+    setLinkStatus(e.message, "error");
+  }
+}
+
+setupServoButtons(document.getElementById("servos"), moveServo);
 
 
 // ---------- settings ----------

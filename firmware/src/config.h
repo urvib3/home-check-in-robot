@@ -49,6 +49,17 @@ const unsigned long PING_INTERVAL = 60;
 // no echo for this long means the sensor is unplugged, stop blocking
 const unsigned long READING_TIMEOUT = 500;
 
+// servos: white signal wire here, red to VUSB, black to GND
+// D15 and D16 are the PWM pins left after the motors
+const int PIN_CLAW_SERVO = D15;
+const int PIN_DOOR_SERVO = D16;
+
+// servo angles (0-180), need to be tuned
+const int CLAW_OPEN_ANGLE = 90;
+const int CLAW_CLOSED_ANGLE = 0;
+const int DOOR_OPEN_ANGLE = 90;
+const int DOOR_CLOSED_ANGLE = 0;
+
 // qwiic oled has reset hard-wired so pick any unused pin
 #define PIN_RESET 9
 #define DC_JUMPER 1

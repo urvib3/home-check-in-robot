@@ -18,6 +18,7 @@ firmware/                Photon 2 code (open this folder in Particle Workbench)
   src/motors.h/.cpp      motors: forward, reverse, turn, stop helpers
   src/drive.h/.cpp       timed moves on top of motors, stop on their own
   src/obstacle.h/.cpp    hc-sr04 distance, blocks forward under 30 cm
+  src/servos.h/.cpp      claw and door servos, "servo" cloud function
   src/display.h/.cpp     OLED: shows the last phone command
 web/                     phone page (GitHub Pages)
   index.html, style.css
@@ -29,6 +30,7 @@ web/                     phone page (GitHub Pages)
   js/particle.js         Particle Cloud calls + saved device ID/token
   js/overlay.js          draws the boxes over the video
   js/pad.js              arrow pad: hold an arrow to keep driving
+  js/servos.js           open / close buttons for the servos
   js/config.js           thresholds to tune
 docs/                    proposal, Fritzing file, photos (later)
 ```

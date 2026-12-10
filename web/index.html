@@ -45,6 +45,21 @@
     <p class="muted">hold an arrow to keep going, let go to stop</p>
   </section>
 
+  <!-- servos: snack claw and medicine door -->
+  <section id="servos" class="servos">
+    <h2>Servos</h2>
+    <div class="servo-row">
+      <span>Claw</span>
+      <button data-servo="claw" data-action="open">Open</button>
+      <button data-servo="claw" data-action="close">Close</button>
+    </div>
+    <div class="servo-row">
+      <span>Door</span>
+      <button data-servo="door" data-action="open">Open</button>
+      <button data-servo="door" data-action="close">Close</button>
+    </div>
+  </section>
+
   <!-- device id and token stay on this phone (localStorage), never in the code -->
   <details id="settings" class="settings">
     <summary>Particle settings</summary>

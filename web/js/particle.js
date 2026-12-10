@@ -78,6 +78,11 @@ export function sendDrive(settings, cmd) {
   return callFunction(settings, "drive", cmd);
 }
 
+// "claw open", "claw close", "door open" or "door close"
+export function sendServo(settings, cmd) {
+  return callFunction(settings, "servo", cmd);
+}
+
 // publish an event to the particle cloud, no device needed
 // shows up in console.particle.io -> Events
 export async function publishEvent(settings, name, data) {

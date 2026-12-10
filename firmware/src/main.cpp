@@ -7,6 +7,7 @@ SerialLogHandler logHandler(LOG_LEVEL_WARN);
 #include "drive.h"
 #include "display.h"
 #include "obstacle.h"
+#include "servos.h"
 
 /*
   home check-in robot (TAC 348 final project)
@@ -38,14 +39,25 @@ int driveFunction(String cmd) {
     return result;
 }
 
+// cloud function "servo", called by the open / close buttons on the phone page
+// "claw open", "claw close", "door open" or "door close"
+// returns 1 if it worked, -1 for an unknown command
+int servoFunction(String cmd) {
+    int result = servoCommand(cmd);
+    Serial.println("servo: " + cmd + " -> " + String(result));
+    return result;
+}
+
 void setup() {
     Serial.begin(9600);
 
     // register first so the function shows up as soon as we're connected
     Particle.function("drive", driveFunction);
+    Particle.function("servo", servoFunction);
 
     setupObstacle();
     setupDrive();
+    setupServos();
     setupDisplay();
     Serial.println("Setup complete");
 }

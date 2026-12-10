@@ -97,7 +97,7 @@ Blynk app (caregiver) -------------------------------------------> check in / dr
 - Cloud functions (Particle.function, each returns an int; -1 means failure):
   - `drive(String cmd)`: forward, back, left, right, stop. Each move runs for a short fixed time, then stops, unless renewed. The arrow pad sends "left hold" etc., which runs 1 s and is renewed while the arrow is held.
   - `checkin(String)`: starts a check-in.
-  - `medicine(String)`: open or close the medicine door.
+  - `servo(String cmd)`: "claw open", "claw close", "door open", "door close". Buttons on the phone page call it.
 - Published events (Particle.publish): heart_rate, room_temp, room_humidity, checkin, medicine_opened, alert.
 - Safety on the robot itself: the ultrasonic sensor overrides drive commands (stop if closer than about 15 cm), and the motors stop if no drive command arrives for about 1 second.
 - Medicine door logic: open at scheduled times after a check-in, on a valid RFID card tap, or on a remote command.
