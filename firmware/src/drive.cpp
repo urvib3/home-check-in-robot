@@ -1,62 +1,58 @@
 #include "drive.h"
 #include "config.h"
+#include "motors.h"
 
 // the move that is running, when it started, and how long it lasts
 String currentMove = "stop";
 unsigned long moveStartTime = 0;
 unsigned long moveDuration = 0;
 
-// spin one motor: 1 = forward, -1 = reverse, 0 = stop
-void setMotor(int pin1, int pin2, int direction) {
-    digitalWrite(pin1, direction > 0 ? HIGH : LOW);
-    digitalWrite(pin2, direction < 0 ? HIGH : LOW);
-}
-
-void setMotors(int left, int right) {
-    setMotor(PIN_AIN1, PIN_AIN2, left * LEFT_DIRECTION);
-    setMotor(PIN_BIN1, PIN_BIN2, right * RIGHT_DIRECTION);
-}
-
-void stopMotors() {
-    setMotors(0, 0);
+void stopDrive() {
+    stopMotors();
     currentMove = "stop";
     moveDuration = 0;
 }
 
 void setupDrive() {
-    pinMode(PIN_AIN1, OUTPUT);
-    pinMode(PIN_AIN2, OUTPUT);
-    pinMode(PIN_BIN1, OUTPUT);
-    pinMode(PIN_BIN2, OUTPUT);
-    stopMotors();
+    setupMotors();
+    stopDrive();
 }
 
 int driveCommand(String cmd) {
     cmd.trim();
     cmd.toLowerCase();
 
+    // the arrow pad adds " hold" (ex: "left hold")
+    // a held move lasts longer so it doesn't stutter between renewals
+    bool hold = cmd.endsWith(" hold");
+    if (hold) {
+        cmd = cmd.substring(0, cmd.length() - 5);
+    }
+
     if (cmd == "stop") {
-        stopMotors();
+        stopDrive();
         return 1;
     }
 
-    // turns spin in place, one wheel forward and one back
     if (cmd == "forward") {
-        setMotors(1, 1);
+        driveForward();
         moveDuration = MOVE_TIME;
     } else if (cmd == "back") {
-        setMotors(-1, -1);
+        driveReverse();
         moveDuration = MOVE_TIME;
     } else if (cmd == "left") {
-        setMotors(-1, 1);
+        turnLeft();
         moveDuration = TURN_TIME;
     } else if (cmd == "right") {
-        setMotors(1, -1);
+        turnRight();
         moveDuration = TURN_TIME;
     } else {
         return -1;
     }
 
+    if (hold) {
+        moveDuration = HOLD_TIME;
+    }
     currentMove = cmd;
     moveStartTime = millis();
     return 1;
@@ -65,7 +61,7 @@ int driveCommand(String cmd) {
 void updateDrive() {
     // move is over and no new command renewed it, stop
     if (moveDuration > 0 && millis() - moveStartTime >= moveDuration) {
-        stopMotors();
+        stopDrive();
     }
 }
 

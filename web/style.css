@@ -103,8 +103,19 @@ button.drive.on { background: var(--error); }
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
-.pad [data-cmd="forward"] { grid-column: 2; }
-.pad [data-cmd="back"] { grid-column: 2; }
+.pad [data-arrow="forward"] { grid-column: 2; }
+.pad [data-arrow="back"] { grid-column: 2; }
+
+/* big arrows, and no zoom, text select or long-press menu while holding */
+.pad [data-arrow] {
+  min-height: 64px;
+  font-size: 1.8rem;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pad .held { background: var(--accent); color: #fff; box-shadow: none; }
 
 .settings summary { font-weight: 600; }
 .settings label {

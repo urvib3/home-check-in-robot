@@ -4,6 +4,7 @@ import { startCamera } from "./camera.js";
 import { loadModel, detectPeople } from "./detector.js";
 import { pickTarget, chooseCommand } from "./steering.js";
 import { drawDetections } from "./overlay.js";
+import { setupPad } from "./pad.js";
 import { loadSettings, saveSettings, clearSettings, hasSettings, sendDrive, publishEvent } from "./particle.js";
 
 const video = document.getElementById("video");
@@ -33,6 +34,7 @@ let missedFrames = 0;
 
 // sending state, only one cloud call at a time
 let sending = false;
+let lastCall = Promise.resolve();
 let lastSentCommand = null;
 let lastSendTime = 0;
 let sentCount = 0;
@@ -63,7 +65,13 @@ function updateDriveButton() {
 
 // ---------- sending to the robot ----------
 
-async function send(cmd) {
+// waits for the last call so commands land in order (a stop never beats a move)
+function send(cmd) {
+  lastCall = lastCall.then(() => sendNow(cmd));
+  return lastCall;
+}
+
+async function sendNow(cmd) {
   sending = true;
   lastSendTime = performance.now();
   try {
@@ -143,6 +151,14 @@ function countFrame() {
 
 // ---------- buttons ----------
 
+// opens the settings if there's no token yet, true = can't send
+function needSettings() {
+  if (hasSettings(settings)) return false;
+  document.getElementById("settings").open = true;
+  settingsStatus.textContent = "add your token (and device id, or tick No robot) first";
+  return true;
+}
+
 async function turnOnCamera() {
   try {
     await startCamera(video, facingMode);
@@ -167,11 +183,7 @@ flipBtn.addEventListener("click", async () => {
 });
 
 driveBtn.addEventListener("click", async () => {
-  if (!driving && !hasSettings(settings)) {
-    document.getElementById("settings").open = true;
-    settingsStatus.textContent = "add your token (and device id, or tick No robot) first";
-    return;
-  }
+  if (!driving && needSettings()) return;
 
   driving = !driving;
   updateDriveButton();
@@ -187,17 +199,37 @@ driveBtn.addEventListener("click", async () => {
   }
 });
 
-// test buttons send one command, no camera needed
+// stop button in the middle of the pad
 document.querySelectorAll("[data-cmd]").forEach((button) => {
   button.addEventListener("click", () => {
-    if (!hasSettings(settings)) {
-      document.getElementById("settings").open = true;
-      settingsStatus.textContent = "add your token (and device id, or tick No robot) first";
-      return;
-    }
+    if (needSettings()) return;
     send(button.dataset.cmd);
   });
 });
+
+
+// ---------- arrow pad ----------
+
+// called on press and while held, the hand takes over from the camera
+// a renew is skipped while the last call is still going
+function holdArrow(cmd) {
+  if (needSettings()) return;
+  if (driving) {
+    driving = false;
+    updateDriveButton();
+  }
+  if (sending) return;
+  // events are rate limited, renew slower in no robot mode
+  if (settings.noRobot && performance.now() - lastSendTime < EVENT_INTERVAL_MS) return;
+  send(`${cmd} hold`);
+}
+
+// let go, stop right away
+function releaseArrow() {
+  if (hasSettings(settings)) send("stop");
+}
+
+setupPad(document.getElementById("pad"), holdArrow, releaseArrow);
 
 
 // ---------- settings ----------

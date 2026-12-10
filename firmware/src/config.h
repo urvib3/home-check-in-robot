@@ -5,11 +5,17 @@
 // pins and settings for the whole robot, see the pin map in CLAUDE.md
 
 // TB6612FNG motor driver (A = left, B = right)
-// PWMA, PWMB and STBY are tied to 3.3V so the motors always run full speed
-const int PIN_AIN1 = A1;
-const int PIN_AIN2 = D17;
-const int PIN_BIN1 = D18;
-const int PIN_BIN2 = D19;
+// same wiring as the a9 ble car, STBY and VCC on 3.3V, VM on Li+
+const int PIN_AIN1 = D6;
+const int PIN_AIN2 = D7;
+const int PIN_PWMA = A2;
+const int PIN_BIN1 = D5;
+const int PIN_BIN2 = D4;
+const int PIN_PWMB = A5;
+
+// speeds (0-255), need to be tuned
+const int DRIVE_SPEED = 200;
+const int TURN_SPEED = 150;  // lower = slower, more exact turns
 
 // -1 if a wheel spins backward when driving forward
 const int LEFT_DIRECTION = 1;
@@ -20,6 +26,10 @@ const int RIGHT_DIRECTION = 1;
 // short turns so the phone can look again before turning more (stop-and-look)
 const unsigned long MOVE_TIME = 600;
 const unsigned long TURN_TIME = 200;
+
+// held arrow on the phone pad, renewed about every 0.5 s while held
+// still stops on its own if the phone stops sending
+const unsigned long HOLD_TIME = 1000;
 
 // qwiic oled has reset hard-wired so pick any unused pin
 #define PIN_RESET 9

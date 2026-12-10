@@ -32,16 +32,17 @@
     <p class="muted"><span id="fps">0</span> fps</p>
   </section>
 
-  <!-- send one command by hand to test the particle link -->
+  <!-- drive by hand: tap for a short move, hold to keep going, let go to stop -->
   <section class="manual">
-    <h2>Test commands</h2>
-    <div class="pad">
-      <button data-cmd="forward">Forward</button>
-      <button data-cmd="left">Left</button>
+    <h2>Drive by hand</h2>
+    <div id="pad" class="pad">
+      <button data-arrow="forward" aria-label="forward">↑</button>
+      <button data-arrow="left" aria-label="left">←</button>
       <button data-cmd="stop">Stop</button>
-      <button data-cmd="right">Right</button>
-      <button data-cmd="back">Back</button>
+      <button data-arrow="right" aria-label="right">→</button>
+      <button data-arrow="back" aria-label="back">↓</button>
     </div>
+    <p class="muted">hold an arrow to keep going, let go to stop</p>
   </section>
 
   <!-- device id and token stay on this phone (localStorage), never in the code -->

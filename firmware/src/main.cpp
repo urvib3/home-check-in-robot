@@ -14,6 +14,7 @@ SerialLogHandler logHandler(LOG_LEVEL_WARN);
   the iphone on the robot finds a person with its camera (web/index.html)
   and calls the "drive" cloud function with forward, back, left, right or stop
   every move only runs for a short time, so if the phone stops sending, the robot stops
+  the arrow pad on the same page sends "forward hold" etc while an arrow is held
 
   test without the phone: console.particle.io -> device -> functions -> drive -> "left"
 */
@@ -27,7 +28,8 @@ int driveFunction(String cmd) {
     int result = driveCommand(cmd);
     if (result == 1) {
         commandCount++;
-        showCommand(cmd, commandCount);
+        // current move, so "left hold" shows as "left"
+        showCommand(getCurrentMove(), commandCount);
     }
     Serial.println("drive: " + cmd + " -> " + String(result));
     return result;
