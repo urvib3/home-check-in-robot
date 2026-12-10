@@ -232,7 +232,7 @@ async function moveServo(cmd) {
   if (noToken()) return;
   try {
     await sendServo(cmd);
-    setLinkStatus(`servo: ${cmd}`, "ok");
+    setLinkStatus(`gripper: ${cmd}`, "ok");
   } catch (e) {
     setLinkStatus(e.message, "error");
   }

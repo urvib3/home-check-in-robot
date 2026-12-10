@@ -2,16 +2,13 @@
 
 #include "Particle.h"
 
-// the two servos: snack claw and medicine door
+// gripper: two servos, one per arm, the arms pinch together
+// zero is the open position, the servos don't move at power on, only after the first command
 
-// attach both servos and start them closed
-void setupServos();
+void zeroGripper();
+void openGripper();
+void closeGripper();
 
-void openClaw();
-void closeClaw();
-void openDoor();
-void closeDoor();
-
-// run a servo command: "claw open", "claw close", "door open" or "door close"
+// run a gripper command: "zero", "open" or "close"
 // returns 1 if it worked, -1 for an unknown command
 int servoCommand(String cmd);

@@ -39,8 +39,8 @@ int driveFunction(String cmd) {
     return result;
 }
 
-// cloud function "servo", called by the open / close buttons on the phone page
-// "claw open", "claw close", "door open" or "door close"
+// cloud function "servo", called by the gripper buttons on the phone page
+// "zero", "open" or "close"
 // returns 1 if it worked, -1 for an unknown command
 int servoFunction(String cmd) {
     int result = servoCommand(cmd);
@@ -57,7 +57,6 @@ void setup() {
 
     setupObstacle();
     setupDrive();
-    setupServos();
     setupDisplay();
     Serial.println("Setup complete");
 }

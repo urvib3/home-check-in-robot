@@ -45,19 +45,15 @@
     <p class="muted">hold an arrow to keep going, let go to stop</p>
   </section>
 
-  <!-- servos: snack claw and medicine door -->
+  <!-- gripper: two servos, one per arm -->
   <section id="servos" class="servos">
-    <h2>Servos</h2>
+    <h2>Gripper</h2>
     <div class="servo-row">
-      <span>Claw</span>
-      <button data-servo="claw" data-action="open">Open</button>
-      <button data-servo="claw" data-action="close">Close</button>
+      <button data-servo="zero">Zero</button>
+      <button data-servo="open">Open</button>
+      <button data-servo="close">Close</button>
     </div>
-    <div class="servo-row">
-      <span>Door</span>
-      <button data-servo="door" data-action="open">Open</button>
-      <button data-servo="door" data-action="close">Close</button>
-    </div>
+    <p class="muted">zero = fully open, line the arms up there when you attach them</p>
   </section>
 
   <!-- tensorflow.js and the coco-ssd model (no api key needed) -->

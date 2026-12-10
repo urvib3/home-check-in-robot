@@ -37,7 +37,7 @@ export function sendDrive(cmd) {
   return callFunction("drive", cmd);
 }
 
-// "claw open", "claw close", "door open" or "door close"
+// gripper: "zero", "open" or "close"
 export function sendServo(cmd) {
   return callFunction("servo", cmd);
 }

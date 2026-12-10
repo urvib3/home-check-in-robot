@@ -49,16 +49,17 @@ const unsigned long PING_INTERVAL = 60;
 // no echo for this long means the sensor is unplugged, stop blocking
 const unsigned long READING_TIMEOUT = 500;
 
-// servos: white signal wire here, red to VUSB, black to GND
-// D15 and D16 are the PWM pins left after the motors
-const int PIN_CLAW_SERVO = D15;
-const int PIN_DOOR_SERVO = D16;
+// gripper: two servos, one per arm
+// white signal wire here, red to VUSB, black to GND
+// D15 (MO) and D16 (MI) are the PWM pins left after the motors
+const int PIN_LEFT_SERVO = D15;
+const int PIN_RIGHT_SERVO = D16;
 
-// servo angles (0-180), need to be tuned
-const int CLAW_OPEN_ANGLE = 90;
-const int CLAW_CLOSED_ANGLE = 0;
-const int DOOR_OPEN_ANGLE = 90;
-const int DOOR_CLOSED_ANGLE = 0;
+// left arm angles (0-180), the right arm mirrors them (180 - angle)
+// zero is also the open position: press zero, then screw the arms on fully open
+// closed needs to be tuned (bigger = pinches tighter)
+const int ZERO_ANGLE = 0;
+const int CLOSED_ANGLE = 90;
 
 // qwiic oled has reset hard-wired so pick any unused pin
 #define PIN_RESET 9

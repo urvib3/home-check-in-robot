@@ -65,8 +65,8 @@ From the Particle Photon 2 datasheet:
 | RFID RC522 | SDA(SS) / SCK / MOSI / MISO / RST | D5 / D4 / D2 / D3 / 3.3 V | SPI1, 3.3 V only. RST tied high to free a pin |
 | Pulse sensor | Signal | A0 | 3.3 V |
 | HC-SR04 | Trig / Echo | A1 / D10 | VCC from VUSB (5 V). Echo through a divider: 1 kΩ to D10, then 2 × 1 kΩ in series from D10 to GND. Forward stops under 30 cm (obstacle.cpp) |
-| Claw servo | Signal (white) | D15 (MOSI) | Red to VUSB, black to GND |
-| Medicine door servo | Signal (white) | D16 (MISO) | Red to VUSB, black to GND |
+| Gripper left arm servo | Signal (white) | D15 (MO) | Red to VUSB, black to GND |
+| Gripper right arm servo | Signal (white) | D16 (MI) | Red to VUSB, black to GND |
 | TB6612FNG | AIN1 / AIN2 / PWMA / BIN1 / BIN2 / PWMB | D6 / D7 / A2 / D5 / D4 / A5 | Wired like the a9 BLE car (A = left, B = right). STBY and VCC from 3.3 V, VM from Li+. Left motor red → A02, black → A01; right motor red → B01, black → B02 (flipped because the motors face opposite ways) |
 | Speaker | + | D9 (RX) | Through a 330 Ω resistor. Drive the tone in software, not with PWM, to avoid the shared timer |
 | Medicine LED | Anode | D6 | 330 Ω to GND (active-high) |
@@ -97,7 +97,7 @@ Blynk app (caregiver) -------------------------------------------> check in / dr
 - Cloud functions (Particle.function, each returns an int; -1 means failure):
   - `drive(String cmd)`: forward, back, left, right, stop. Each move runs for a short fixed time, then stops, unless renewed. The arrow pad sends "left hold" etc., which runs 1 s and is renewed while the arrow is held.
   - `checkin(String)`: starts a check-in.
-  - `servo(String cmd)`: "claw open", "claw close", "door open", "door close". Buttons on the phone page call it.
+  - `servo(String cmd)`: "zero", "open", "close" for the gripper (two servos, one per arm, mirrored). Zero is the open position (0°). Buttons on the phone page call it. Servos don't move until the first command.
 - Published events (Particle.publish): heart_rate, room_temp, room_humidity, checkin, medicine_opened, alert.
 - Safety on the robot itself: the ultrasonic sensor overrides drive commands (stop if closer than about 15 cm), and the motors stop if no drive command arrives for about 1 second.
 - Medicine door logic: open at scheduled times after a check-in, on a valid RFID card tap, or on a remote command.

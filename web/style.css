@@ -121,13 +121,10 @@ button.drive.on { background: var(--error); }
 }
 .pad .held { background: var(--accent); color: #fff; box-shadow: none; }
 
-/* servo rows: name on the left, open and close buttons */
+/* gripper buttons: zero, open, close */
 .servo-row {
   display: grid;
-  grid-template-columns: 4rem 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  align-items: center;
-  margin-top: 8px;
 }
-.servo-row span { font-weight: 600; }
 
