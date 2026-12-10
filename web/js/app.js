@@ -239,6 +239,7 @@ async function moveServo(cmd) {
 }
 
 setupServoButtons(document.getElementById("servos"), moveServo);
+setupServoButtons(document.getElementById("servo-debug"), moveServo);
 
 
 // ---------- keep the screen awake while driving ----------

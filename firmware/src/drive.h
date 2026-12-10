@@ -14,7 +14,3 @@ int driveCommand(String cmd);
 
 // call every loop, stops the motors once the current move is over
 // or when something gets too close while going forward
-void updateDrive();
-
-// the move that is running now ("stop" if none)
-String getCurrentMove();

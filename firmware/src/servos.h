@@ -11,7 +11,5 @@ void closeLeft();
 void openRight();
 void closeRight();
 
-// run a gripper command: "left open", "left close", "right open" or "right close"
-// or "left 40" / "right 120" to go straight to an angle (0-180)
-// returns 1 if it worked, -1 for an unknown command
-int servoCommand(String cmd);
+// run a gripper command: "open" or "close" for both arms,
+// "left open", "left close", "right open", "rig

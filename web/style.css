@@ -121,7 +121,14 @@ button.drive.on { background: var(--error); }
 }
 .pad .held, .servos .held { background: var(--accent); color: #fff; box-shadow: none; }
 
-/* gripper rows: servo name on the left, open and close buttons */
+/* gripper: open and close side by side */
+.gripper-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* servo debug rows: servo name on the left, then buttons or an angle box */
 .servo-row {
   display: grid;
   grid-template-columns: 4rem 1fr 1fr;
@@ -140,7 +147,7 @@ button.drive.on { background: var(--error); }
   background: var(--bg);
   color: var(--text);
 }
-.servo-row button {
+.servos button {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;

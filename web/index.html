@@ -45,9 +45,18 @@
     <p class="muted">hold an arrow to keep going, let go to stop</p>
   </section>
 
-  <!-- gripper: two servos, one per arm -->
+  <!-- gripper: open / close both arms together -->
   <section id="servos" class="servos">
     <h2>Gripper</h2>
+    <div class="gripper-row">
+      <button data-gripper="open">Open</button>
+      <button data-gripper="close">Close</button>
+    </div>
+  </section>
+
+  <!-- servo debug: move one arm at a time, or type an angle to calibrate -->
+  <section id="servo-debug" class="servos">
+    <h2>Servo debug</h2>
     <div class="servo-row">
       <span>Left</span>
       <button data-servo="left" data-action="open">Open</button>

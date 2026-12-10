@@ -34,24 +34,3 @@ bool isAngle(String text) {
 }
 
 int servoCommand(String cmd) {
-    cmd.trim();
-    cmd.toLowerCase();
-
-    if (cmd == "left open") {
-        openLeft();
-    } else if (cmd == "left close") {
-        closeLeft();
-    } else if (cmd == "right open") {
-        openRight();
-    } else if (cmd == "right close") {
-        closeRight();
-    } else if (cmd.startsWith("left ") && isAngle(cmd.substring(5))) {
-        // "left 40": go straight to an angle, for finding good open / closed angles
-        moveServo(leftServo, PIN_LEFT_SERVO, cmd.substring(5).toInt());
-    } else if (cmd.startsWith("right ") && isAngle(cmd.substring(6))) {
-        moveServo(rightServo, PIN_RIGHT_SERVO, cmd.substring(6).toInt());
-    } else {
-        return -1;
-    }
-    return 1;
-}
