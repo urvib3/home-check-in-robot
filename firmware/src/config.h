@@ -22,8 +22,8 @@ const int TURN_SPEED = 150;  // lower = slower, more exact turns
 
 // -1 if a wheel spins backward when driving forward
 // (or swap that motor's red and black wires)
-const int LEFT_DIRECTION = 1;
-const int RIGHT_DIRECTION = 1;
+const int LEFT_DIRECTION = -1;
+const int RIGHT_DIRECTION = -1;
 
 // how long one drive command runs before the motors stop on their own
 // the phone keeps sending commands, so a new one renews the move
