@@ -5,7 +5,7 @@ import { loadModel, detectPeople } from "./detector.js";
 import { pickTarget, chooseCommand } from "./steering.js";
 import { drawDetections } from "./overlay.js";
 import { setupPad } from "./pad.js";
-import { loadSettings, saveSettings, clearSettings, hasSettings, sendDrive, publishEvent } from "./particle.js";
+import { loadSettings, defaultSettings, saveSettings, clearSettings, hasSettings, sendDrive, publishEvent } from "./particle.js";
 
 const video = document.getElementById("video");
 const overlay = document.getElementById("overlay");
@@ -155,7 +155,7 @@ function countFrame() {
 function needSettings() {
   if (hasSettings(settings)) return false;
   document.getElementById("settings").open = true;
-  settingsStatus.textContent = "add your token (and device id, or tick No robot) first";
+  settingsStatus.textContent = "add your access token first";
   return true;
 }
 
@@ -268,8 +268,8 @@ document.getElementById("save-btn").addEventListener("click", () => {
 
 document.getElementById("clear-btn").addEventListener("click", () => {
   clearSettings();
-  settings = { deviceId: "", token: "", noRobot: false };
-  deviceIdInput.value = "";
+  settings = defaultSettings();
+  deviceIdInput.value = settings.deviceId;
   tokenInput.value = "";
   noRobotInput.checked = false;
   settingsStatus.textContent = "cleared";

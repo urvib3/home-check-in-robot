@@ -47,7 +47,7 @@ To try it on a laptop first (webcam, no robot needed): `cd web && python3 -m htt
 
 ### 3. Device ID and token
 Open **Particle settings** at the bottom of the page and paste:
-- **Device ID**: console.particle.io → your device.
+- **Device ID**: already filled in with the robot's Photon 2 (`DEFAULT_DEVICE_ID` in `web/js/particle.js`).
 - **Access token**: run `particle token create --expires-in 2592000` (lasts 30 days).
 
 These are saved only on that phone (localStorage). **Never put a token in the code**, because the GitHub Pages site is public.

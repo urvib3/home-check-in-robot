@@ -3,14 +3,23 @@
 
 const STORAGE_KEY = "checkInRobotSettings";
 
+// the robot's photon 2, fine to be public (does nothing without a token)
+// the token is never in the code, the site is public
+const DEFAULT_DEVICE_ID = "0a10aced202194944a0afd10";
+
+// starting settings, only the token has to be typed in
+export function defaultSettings() {
+  return { deviceId: DEFAULT_DEVICE_ID, token: "", noRobot: false };
+}
+
 export function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved) return saved;
+    if (saved) return { ...saved, deviceId: saved.deviceId || DEFAULT_DEVICE_ID };
   } catch (e) {
-    // private browsing or blocked storage, just start empty
+    // private browsing or blocked storage, just use the defaults
   }
-  return { deviceId: "", token: "", noRobot: false };
+  return defaultSettings();
 }
 
 export function saveSettings(settings) {
