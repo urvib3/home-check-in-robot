@@ -7,6 +7,7 @@ import { followTarget, lostCommand, resetTracker, searchSide } from "./tracker.j
 import { drawDetections } from "./overlay.js";
 import { setupPad } from "./pad.js";
 import { setupServoButtons } from "./servos.js";
+import { startHeartRate } from "./heart.js";
 import { hasToken, sendDrive, sendServo } from "./particle.js";
 
 const video = document.getElementById("video");
@@ -240,6 +241,13 @@ async function moveServo(cmd) {
 
 setupServoButtons(document.getElementById("servos"), moveServo);
 setupServoButtons(document.getElementById("servo-debug"), moveServo);
+
+
+// ---------- heart rate ----------
+
+if (hasToken()) {
+  startHeartRate();
+}
 
 
 // ---------- keep the screen awake while driving ----------

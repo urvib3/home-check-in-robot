@@ -78,7 +78,8 @@ void updatePulse() {
     // rising edge = heartbeat, a flat or tiny wave means no finger
     if (!aboveThreshold && signal > high) {
         aboveThreshold = true;
-        if (amplitude >= PULSE_MIN_AMPLITUDE && now - lastBeatTime >= MIN_BEAT_GAP) {
+        bool fingerOn = amplitude >= PULSE_MIN_AMPLITUDE && amplitude <= PULSE_MAX_AMPLITUDE;
+        if (fingerOn && now - lastBeatTime >= MIN_BEAT_GAP) {
             countBeat(now);
         }
     } else if (aboveThreshold && signal < low) {
@@ -109,13 +110,18 @@ unsigned long averageGap() {
     return total / gapCount;
 }
 
+// 0 if there's no reading or it can't be a real heart rate
 int getBpm() {
     unsigned long gap = averageGap();
-    return gap == 0 ? 0 : 60000 / gap;
+    if (gap == 0) {
+        return 0;
+    }
+    int bpm = 60000 / gap;
+    return (bpm >= PULSE_MIN_BPM && bpm <= PULSE_MAX_BPM) ? bpm : 0;
 }
 
 bool pulseStable() {
-    if (gapCount < PULSE_BEATS) {
+    if (gapCount < PULSE_BEATS || getBpm() == 0) {
         return false;
     }
     // every gap within PULSE_TOLERANCE of the average

@@ -20,6 +20,9 @@ export const SEND_INTERVAL_MS = 700;
 // and a renew is skipped while the last call is still going
 export const HOLD_RENEW_MS = 300;
 
+// how often the page reads the heart rate from the robot
+export const PULSE_POLL_MS = 1500;
+
 // frames in a row with no person before we go looking for them
 // (one missed frame shouldn't change anything)
 export const LOST_FRAMES = 5;

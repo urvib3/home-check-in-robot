@@ -32,6 +32,24 @@ async function callFunction(name, arg) {
   return data.return_value;
 }
 
+// read a Particle.variable from the device
+async function getVariable(name) {
+  const url = `https://api.particle.io/v1/devices/${DEVICE_ID}/${name}`;
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${BUILT_IN_TOKEN}` },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error_description || data.error || `HTTP ${response.status}`);
+  }
+  return data.result;
+}
+
+// pulse reading, ex: { bpm: 72, steady: true, ok: true, last: 72 }
+export async function getPulse() {
+  return JSON.parse(await getVariable("pulse"));
+}
+
 // forward, back, left, right or stop (add " hold" for the arrow pad)
 export function sendDrive(cmd) {
   return callFunction("drive", cmd);

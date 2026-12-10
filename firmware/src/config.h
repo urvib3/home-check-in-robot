@@ -67,8 +67,14 @@ const int PIN_PULSE = A0;
 // time between pulse readings (10 ms = 100 readings a second)
 const unsigned long PULSE_SAMPLE_INTERVAL = 10;
 
-// the wave has to swing at least this much (out of 4095) to count as a finger on the sensor
+// the wave has to swing at least this much (out of 4095) to count as a finger on the sensor,
+// and less than the max (a loose or unplugged sensor swings all over the place)
 const int PULSE_MIN_AMPLITUDE = 100;
+const int PULSE_MAX_AMPLITUDE = 2500;
+
+// readings outside this can't be a real heart rate, it's noise
+const int PULSE_MIN_BPM = 40;
+const int PULSE_MAX_BPM = 180;
 
 // beats averaged into the bpm, all of them have to be within PULSE_TOLERANCE
 // of the average for the reading to count as steady (0.15 = 15%)
@@ -85,10 +91,6 @@ const int HEART_RATE_HIGH = 110;
 // speaker: + leg through a 330 ohm resistor to RX (D9), - leg to GND
 // D9 isn't a pwm pin, so beeping can't change the servos' pwm timer
 const int PIN_SPEAKER = D9;
-
-// soft tick on every heartbeat
-const int TICK_FREQUENCY = 2000;
-const int TICK_LENGTH = 15;
 
 // qwiic oled has reset hard-wired so pick any unused pin
 #define PIN_RESET 9

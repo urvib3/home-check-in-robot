@@ -57,6 +57,7 @@ void setup() {
     // register first so the function shows up as soon as we're connected
     Particle.function("drive", driveFunction);
     Particle.function("servo", servoFunction);
+    Particle.variable("pulse", pulseJson);
 
     setupObstacle();
     setupDrive();

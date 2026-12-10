@@ -3,9 +3,14 @@
 #include "Particle.h"
 
 // heart rate check-in: ties the pulse sensor to the speaker and the cloud
-// ticks on every heartbeat, then once the reading is steady plays a tune at the heart's tempo:
-// happy and bouncy in range, an alarm out of range
+// once the reading is steady plays a couple of notes at the heart's tempo:
+// going up if it's in range, clashing and going down if it's out of range
 // publishes "heart_rate" (and "alert" if out of range) once per reading
 
 // call every loop, after updatePulse()
 void updateCheckin();
+
+// pulse reading for the phone page (the "pulse" cloud variable), ex:
+// {"bpm":72,"steady":true,"ok":true,"last":72}
+// bpm = live reading (0 = no finger), last = the last steady reading (0 = none yet)
+String pulseJson();

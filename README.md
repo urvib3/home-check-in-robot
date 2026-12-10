@@ -21,8 +21,8 @@ firmware/                Photon 2 code (open this folder in Particle Workbench)
   src/servos.h/.cpp      gripper (2 servos), "servo" cloud function: open / close each arm
   src/pulse.h/.cpp       pulse sensor: finds heartbeats, averages bpm, says when it's steady
   src/speaker.h/.cpp     beeps and short tunes in software (no pwm)
-  src/checkin.h/.cpp     ticks on each heartbeat, then a happy tune or an alarm at the heart's tempo,
-                         publishes heart_rate (and alert if outside 50-110 bpm)
+  src/checkin.h/.cpp     once the reading is steady: two notes up (good) or a clashing warning (bad),
+                         publishes heart_rate (and alert if outside 50-110 bpm), "pulse" variable for the page
   src/display.h/.cpp     OLED: shows the last phone command
 web/                     phone page (GitHub Pages)
   index.html, style.css
@@ -36,6 +36,7 @@ web/                     phone page (GitHub Pages)
   js/overlay.js          draws the boxes over the video
   js/pad.js              arrow pad: hold an arrow to keep driving
   js/servos.js           open / close buttons for each gripper servo
+  js/heart.js            heart rate section, reads the "pulse" variable every 1.5 s
   js/config.js           thresholds to tune
 docs/                    proposal, Fritzing file, photos (later)
 ```
