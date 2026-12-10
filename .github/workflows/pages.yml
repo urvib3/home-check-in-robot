@@ -31,6 +31,12 @@ jobs:
         env:
           PARTICLE_TOKEN: ${{ secrets.PARTICLE_TOKEN }}
         run: echo "export const BUILT_IN_TOKEN = \"$PARTICLE_TOKEN\";" > web/js/token.js
+      # stamp every file with this commit so phones load the new copy, not an old cached one
+      - name: Stamp file versions
+        run: |
+          V=${GITHUB_SHA::8}
+          sed -i "s#\(href=\"style.css\)\"#\1?v=$V\"#; s#\(src=\"js/app.js\)\"#\1?v=$V\"#" web/index.html
+          sed -i "s#\(from \"\./[a-z]*\.js\)\"#\1?v=$V\"#g" web/js/*.js
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web
