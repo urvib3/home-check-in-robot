@@ -60,19 +60,6 @@
     </div>
   </section>
 
-  <!-- device id and token stay on this phone (localStorage), never in the code -->
-  <details id="settings" class="settings">
-    <summary>Particle settings</summary>
-    <label>Device ID <input id="device-id" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-    <label>Access token <input id="token" type="password" autocomplete="off"></label>
-    <label class="check"><input id="no-robot" type="checkbox"> No robot: publish commands as events (console.particle.io → Events)</label>
-    <div class="row">
-      <button id="save-btn">Save</button>
-      <button id="clear-btn">Clear</button>
-    </div>
-    <p id="settings-status" class="muted"></p>
-  </details>
-
   <!-- tensorflow.js and the coco-ssd model (no api key needed) -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>

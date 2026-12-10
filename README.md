@@ -27,7 +27,8 @@ web/                     phone page (GitHub Pages)
   js/detector.js         COCO-SSD person detection
   js/steering.js         person position -> drive command
   js/tracker.js          follows the same person, searches the way they went
-  js/particle.js         Particle Cloud calls + saved device ID/token
+  js/particle.js         Particle Cloud calls (device ID + built-in token)
+  js/token.js            token, filled in at deploy from the PARTICLE_TOKEN secret
   js/overlay.js          draws the boxes over the video
   js/pad.js              arrow pad: hold an arrow to keep driving
   js/servos.js           open / close buttons for the servos
@@ -50,11 +51,11 @@ Safari only allows the camera on **https**, so host the page on GitHub Pages:
 To try it on a laptop first (webcam, no robot needed): `cd web && python3 -m http.server 8000`, then open `http://localhost:8000`.
 
 ### 3. Device ID and token
-Open **Particle settings** at the bottom of the page and paste:
-- **Device ID**: already filled in with the robot's Photon 2 (`DEFAULT_DEVICE_ID` in `web/js/particle.js`).
-- **Access token**: run `particle token create --expires-in 2592000` (lasts 30 days).
+Nothing to type on the phone:
+- **Device ID** is in `web/js/particle.js`.
+- **Access token** goes in a repo secret once: `gh secret set PARTICLE_TOKEN` (paste a token from `particle token create`), then `gh workflow run pages.yml` to redeploy. The deploy writes it into `web/js/token.js`, which is empty in the repo.
 
-These are saved only on that phone (localStorage). **Never put a token in the code**, because the GitHub Pages site is public.
+The token is never in the code, but it is readable on the public site, so if it leaks delete it at build.particle.io and set a new secret.
 
 ## Using it
 1. **Start camera** (back camera by default; **Flip camera** switches).
@@ -67,7 +68,7 @@ Steering: left/right until the person is in the middle 30% of the frame, forward
 Safety: every move only runs 600 ms (turns 200 ms, held arrows 1 s) on the robot, so if the phone loses connection the robot stops on its own. The ultrasonic sensor (A1 trig, D10 echo) stops forward driving when something is closer than 30 cm; turns and back still work so it can get out. Without the sensor plugged in, nothing is blocked.
 
 ## Troubleshooting
-- **Console works but the phone doesn't:** the problem is on the page (token, device ID, or the device is offline). The error shows next to "Robot:".
+- **Console works but the phone doesn't:** the problem is on the page (missing PARTICLE_TOKEN secret, or the device is offline). The error shows next to "Robot:".
 - **Camera error:** the page has to be https (or localhost), and Safari needs camera permission (Settings → Safari → Camera).
 - **Robot turns the wrong way:** flip `LEFT_DIRECTION` or `RIGHT_DIRECTION` in `firmware/src/config.h`.
 

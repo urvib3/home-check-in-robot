@@ -1,5 +1,5 @@
 // main page: camera -> find person -> pick command -> send to the robot
-import { SEND_INTERVAL_MS, EVENT_INTERVAL_MS } from "./config.js";
+import { SEND_INTERVAL_MS } from "./config.js";
 import { startCamera } from "./camera.js";
 import { loadModel, detectPeople } from "./detector.js";
 import { chooseCommand } from "./steering.js";
@@ -7,7 +7,7 @@ import { followTarget, lostCommand, resetTracker, searchSide } from "./tracker.j
 import { drawDetections } from "./overlay.js";
 import { setupPad } from "./pad.js";
 import { setupServoButtons } from "./servos.js";
-import { loadSettings, defaultSettings, saveSettings, clearSettings, hasSettings, sendDrive, sendServo, publishEvent, cleanToken, TOKEN_LENGTH } from "./particle.js";
+import { hasToken, sendDrive, sendServo } from "./particle.js";
 
 const video = document.getElementById("video");
 const overlay = document.getElementById("overlay");
@@ -19,12 +19,7 @@ const fpsText = document.getElementById("fps");
 const cameraBtn = document.getElementById("camera-btn");
 const flipBtn = document.getElementById("flip-btn");
 const driveBtn = document.getElementById("drive-btn");
-const deviceIdInput = document.getElementById("device-id");
-const tokenInput = document.getElementById("token");
-const noRobotInput = document.getElementById("no-robot");
-const settingsStatus = document.getElementById("settings-status");
 
-let settings = loadSettings();
 let modelReady = false;
 let cameraOn = false;
 let facingMode = "environment";   // back camera, faces the same way as the robot
@@ -76,13 +71,7 @@ async function sendNow(cmd) {
   sending = true;
   lastSendTime = performance.now();
   try {
-    // no robot mode: publish an event instead of calling the device
-    let result = 1;
-    if (settings.noRobot) {
-      await publishEvent(settings, "robot_drive", cmd);
-    } else {
-      result = await sendDrive(settings, cmd);
-    }
+    const result = await sendDrive(cmd);
     lastSentCommand = cmd;
     sentCount++;
 
@@ -90,8 +79,7 @@ async function sendNow(cmd) {
     if (result === 0) {
       setLinkStatus(`blocked, something in front (#${sentCount})`, "error");
     } else {
-      const where = settings.noRobot ? "published event" : "sent";
-      setLinkStatus(`${where} ${cmd} (#${sentCount})`, "ok");
+      setLinkStatus(`sent ${cmd} (#${sentCount})`, "ok");
     }
   } catch (e) {
     // send again next time instead of thinking it worked
@@ -103,12 +91,10 @@ async function sendNow(cmd) {
 }
 
 // keep renewing moves every SEND_INTERVAL_MS, but only send "stop" once
-// events are slower so we don't hit the particle rate limit
 function maybeSend(cmd) {
   if (sending) return;
   if (cmd === "stop" && lastSentCommand === "stop") return;
-  const interval = settings.noRobot ? EVENT_INTERVAL_MS : SEND_INTERVAL_MS;
-  if (performance.now() - lastSendTime < interval) return;
+  if (performance.now() - lastSendTime < SEND_INTERVAL_MS) return;
   send(cmd);
 }
 
@@ -160,11 +146,10 @@ function countFrame() {
 
 // ---------- buttons ----------
 
-// opens the settings if there's no token yet, true = can't send
-function needSettings() {
-  if (hasSettings(settings)) return false;
-  document.getElementById("settings").open = true;
-  settingsStatus.textContent = "add your access token first";
+// no token built into the page yet, true = can't send
+function noToken() {
+  if (hasToken()) return false;
+  setLinkStatus("no token, add the PARTICLE_TOKEN repo secret and redeploy", "error");
   return true;
 }
 
@@ -192,7 +177,7 @@ flipBtn.addEventListener("click", async () => {
 });
 
 driveBtn.addEventListener("click", async () => {
-  if (!driving && needSettings()) return;
+  if (!driving && noToken()) return;
 
   driving = !driving;
   updateDriveButton();
@@ -212,7 +197,7 @@ driveBtn.addEventListener("click", async () => {
 // stop button in the middle of the pad
 document.querySelectorAll("[data-cmd]").forEach((button) => {
   button.addEventListener("click", () => {
-    if (needSettings()) return;
+    if (noToken()) return;
     send(button.dataset.cmd);
   });
 });
@@ -223,20 +208,18 @@ document.querySelectorAll("[data-cmd]").forEach((button) => {
 // called on press and while held, the hand takes over from the camera
 // a renew is skipped while the last call is still going
 function holdArrow(cmd) {
-  if (needSettings()) return;
+  if (noToken()) return;
   if (driving) {
     driving = false;
     updateDriveButton();
   }
   if (sending) return;
-  // events are rate limited, renew slower in no robot mode
-  if (settings.noRobot && performance.now() - lastSendTime < EVENT_INTERVAL_MS) return;
   send(`${cmd} hold`);
 }
 
 // let go, stop right away
 function releaseArrow() {
-  if (hasSettings(settings)) send("stop");
+  if (hasToken()) send("stop");
 }
 
 setupPad(document.getElementById("pad"), holdArrow, releaseArrow);
@@ -244,15 +227,11 @@ setupPad(document.getElementById("pad"), holdArrow, releaseArrow);
 
 // ---------- servos ----------
 
-// one call per tap, no robot mode publishes it as an event instead
+// one call per tap
 async function moveServo(cmd) {
-  if (needSettings()) return;
+  if (noToken()) return;
   try {
-    if (settings.noRobot) {
-      await publishEvent(settings, "robot_servo", cmd);
-    } else {
-      await sendServo(settings, cmd);
-    }
+    await sendServo(cmd);
     setLinkStatus(`servo: ${cmd}`, "ok");
   } catch (e) {
     setLinkStatus(e.message, "error");
@@ -260,60 +239,6 @@ async function moveServo(cmd) {
 }
 
 setupServoButtons(document.getElementById("servos"), moveServo);
-
-
-// ---------- settings ----------
-
-// one-tap setup link: page.html#token=...&device=...&norobot=1
-// the part after # never gets sent to the server, we save it and clear it from the address bar
-function loadSettingsFromLink() {
-  const params = new URLSearchParams(location.hash.slice(1));
-  if (!params.has("token")) return;
-
-  settings = {
-    deviceId: params.get("device") || settings.deviceId,
-    token: cleanToken(params.get("token")),
-    noRobot: params.get("norobot") === "1",
-  };
-  saveSettings(settings);
-  history.replaceState(null, "", location.pathname);
-  settingsStatus.textContent = tokenMessage(settings.token, "settings saved from the setup link");
-}
-
-loadSettingsFromLink();
-deviceIdInput.value = settings.deviceId;
-tokenInput.value = settings.token;
-noRobotInput.checked = settings.noRobot === true;
-
-// warns if the token got cut off or has extra stuff in it
-function tokenMessage(token, okText) {
-  if (token.length !== TOKEN_LENGTH) {
-    return `token should be ${TOKEN_LENGTH} characters but this one is ${token.length}, paste it again`;
-  }
-  return okText;
-}
-
-document.getElementById("save-btn").addEventListener("click", () => {
-  settings = {
-    deviceId: deviceIdInput.value.trim(),
-    token: cleanToken(tokenInput.value),
-    noRobot: noRobotInput.checked,
-  };
-  tokenInput.value = settings.token;
-  const saved = saveSettings(settings)
-    ? "saved on this phone"
-    : "couldn't save (private browsing?), works until you close the page";
-  settingsStatus.textContent = tokenMessage(settings.token, saved);
-});
-
-document.getElementById("clear-btn").addEventListener("click", () => {
-  clearSettings();
-  settings = defaultSettings();
-  deviceIdInput.value = settings.deviceId;
-  tokenInput.value = settings.token;
-  noRobotInput.checked = false;
-  settingsStatus.textContent = "cleared";
-});
 
 
 // ---------- keep the screen awake while driving ----------

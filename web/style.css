@@ -89,7 +89,7 @@ button.drive.on { background: var(--error); }
 }
 .controls .drive { grid-column: span 2; font-size: 1.1rem; }
 
-.status, .manual, .servos, .settings {
+.status, .manual, .servos {
   margin-top: 12px;
   padding: 12px;
   background: var(--card);
@@ -131,30 +131,3 @@ button.drive.on { background: var(--error); }
 }
 .servo-row span { font-weight: 600; }
 
-.settings summary { font-weight: 600; }
-.settings label {
-  display: block;
-  margin-top: 10px;
-  font-size: 0.9rem;
-}
-.settings input {
-  display: block;
-  width: 100%;
-  margin-top: 4px;
-  padding: 10px;
-  font: inherit;
-  font-size: 16px;   /* under 16px makes iphone safari zoom in and cut the page off */
-  min-width: 0;
-  border: 1px solid rgba(127, 127, 127, 0.4);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-}
-.settings label.check {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-}
-.settings label.check input { width: auto; margin: 2px 0 0; }
-.row { display: flex; gap: 8px; margin-top: 10px; }
-.row button { flex: 1; }
