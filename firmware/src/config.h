@@ -55,11 +55,11 @@ const unsigned long READING_TIMEOUT = 500;
 const int PIN_LEFT_SERVO = D15;
 const int PIN_RIGHT_SERVO = D16;
 
-// left arm angles (0-180), the right arm mirrors them (180 - angle)
-// open is the middle of the range, closed needs to be tuned
-// (if an arm closes outward, set CLOSED_ANGLE to 30 instead)
-const int OPEN_ANGLE = 90;
-const int CLOSED_ANGLE = 150;
+// servo angles (0-180), each arm tuned on its own
+const int LEFT_OPEN_ANGLE = 90;
+const int LEFT_CLOSED_ANGLE = 150;
+const int RIGHT_OPEN_ANGLE = 30;
+const int RIGHT_CLOSED_ANGLE = 90;
 
 // qwiic oled has reset hard-wired so pick any unused pin
 #define PIN_RESET 9

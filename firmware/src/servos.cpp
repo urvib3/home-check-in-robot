@@ -15,11 +15,10 @@ void moveServo(Servo &servo, int pin, int angle) {
     servo.write(angle);
 }
 
-// the right servo faces the other way, so it mirrors the left (180 - angle)
-void openLeft() { moveServo(leftServo, PIN_LEFT_SERVO, OPEN_ANGLE); }
-void closeLeft() { moveServo(leftServo, PIN_LEFT_SERVO, CLOSED_ANGLE); }
-void openRight() { moveServo(rightServo, PIN_RIGHT_SERVO, 180 - OPEN_ANGLE); }
-void closeRight() { moveServo(rightServo, PIN_RIGHT_SERVO, 180 - CLOSED_ANGLE); }
+void openLeft() { moveServo(leftServo, PIN_LEFT_SERVO, LEFT_OPEN_ANGLE); }
+void closeLeft() { moveServo(leftServo, PIN_LEFT_SERVO, LEFT_CLOSED_ANGLE); }
+void openRight() { moveServo(rightServo, PIN_RIGHT_SERVO, RIGHT_OPEN_ANGLE); }
+void closeRight() { moveServo(rightServo, PIN_RIGHT_SERVO, RIGHT_CLOSED_ANGLE); }
 
 int servoCommand(String cmd) {
     cmd.trim();
