@@ -4,7 +4,7 @@
 // and the phone picks them up from the robot's "status" variable
 import {
   SEND_INTERVAL_MS, MISSION_SETTLE_MS, MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE,
-  GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS,
+  GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS, GRAB_IF_LOST, BOTTLE_CLOSE,
 } from "./config.js";
 import { startCamera, loadModel, detectObjects, pick, drawDetections } from "./vision.js";
 import {
@@ -49,6 +49,25 @@ let mission = "idle";
 let missionChangedAt = 0;
 let grabbing = false;              // closing the gripper on the bottle, don't drive
 let linedUpFrames = 0;             // frames in a row the water has been lined up to grab
+let waterCloseness = 0;            // how close the water was last seen, 1 = close enough to grab
+
+// debug switches: swap left and right for a camera if the robot turns the wrong way with it
+const swapBoxes = {
+  user: document.getElementById("swap-front"),
+  environment: document.getElementById("swap-back"),
+};
+for (const [facing, box] of Object.entries(swapBoxes)) {
+  box.checked = localStorage.getItem(`swap-${facing}`) === "1";
+  box.addEventListener("change", () => localStorage.setItem(`swap-${facing}`, box.checked ? "1" : "0"));
+}
+
+// "left slow" -> "right slow" and back, when the switch for this camera is on
+function swapTurn(cmd) {
+  if (!swapBoxes[facingMode].checked) return cmd;
+  if (cmd.startsWith("left")) return cmd.replace("left", "right");
+  if (cmd.startsWith("right")) return cmd.replace("right", "left");
+  return cmd;
+}
 
 // what the robot's led is doing: "dim" (light blue), "flash" (looking) or "bright" (going to it)
 let ledState = "dim";
@@ -184,6 +203,7 @@ function applyMission(next) {
   lastSentCommand = null;
   grabbing = false;
   linedUpFrames = 0;
+  waterCloseness = 0;
   // the robot sets its own led for a new mission: flashing while it looks, light blue when idle
   ledState = next === "idle" ? "dim" : "flash";
   reported = false;
@@ -359,7 +379,10 @@ function driveToward(things) {
   // the water is lined up with the gripper for a few frames in a row: grab it
   if (mission === "water") {
     linedUpFrames = target && cmd === "stop" ? linedUpFrames + 1 : 0;
-    if (linedUpFrames >= GRAB_FRAMES) {
+    // lined up, or it was nearly there and dropped out of view (too close for the camera)
+    const underCamera = !target && waterCloseness >= GRAB_IF_LOST;
+    if (box) waterCloseness = box[3] / video.videoHeight / BOTTLE_CLOSE;
+    if (linedUpFrames >= GRAB_FRAMES || underCamera) {
       grabBottle();
       return target;
     }
@@ -367,7 +390,7 @@ function driveToward(things) {
 
   // back camera: the target is behind the robot, so back up toward it
   // (left / right stay the same, turning left swings the back to the right side of the picture)
-  const sent = maybeSend(drivesBackward(mission) ? cmd.replace("forward", "back") : cmd);
+  const sent = maybeSend(swapTurn(drivesBackward(mission) ? cmd.replace("forward", "back") : cmd));
 
   // count the turns while looking, one full spin and it gives up
   if (sent && !target) {

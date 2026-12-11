@@ -58,9 +58,9 @@ const unsigned long SERVO_REFRESH = 500;
 
 // servo angles (0-180), each arm tuned on its own
 const int LEFT_OPEN_ANGLE = 175;
-const int LEFT_CLOSED_ANGLE = 130;
+const int LEFT_CLOSED_ANGLE = 145;
 const int RIGHT_OPEN_ANGLE = 55;
-const int RIGHT_CLOSED_ANGLE = 120;
+const int RIGHT_CLOSED_ANGLE = 100;
 
 // pulse sensor: purple signal wire here, red to 3V3, black to GND
 const int PIN_PULSE = A0;
