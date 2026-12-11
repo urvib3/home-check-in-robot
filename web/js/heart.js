@@ -20,34 +20,39 @@ function heartWords(bpm) {
   return color === "warn" ? `a little ${side}` : `too ${side}!`;
 }
 
-// pulse from the robot's status, ex: { bpm: 72, steady: true, last: 72, raw, amp, beats }
-// bpm = live reading (0 = no finger), last = the last steady reading (0 = none yet)
-// the number only shows once the reading is steady, before that it could be noise
+const measureButton = document.getElementById("measure-btn");
+
+// pulse from the robot's status, ex: { measuring: true, result: "", last: 72, beats: 5, need: 8, raw, amp }
+// a reading only happens after Measure is pressed, the number is the last finished reading
+// (the sensor finds "beats" in noise with no finger on it, so live numbers are never shown)
 export function showPulse(pulse) {
   // raw reading (0-4095), how much it swings, and beats counted, for checking the wiring
   rawText.textContent = `reading ${pulse.raw}, swing ${pulse.amp}, beats ${pulse.beats}`;
 
-  let shown = 0;
-  if (pulse.steady) {
-    shown = pulse.bpm;
-    statusText.textContent = heartWords(shown);
-  } else if (pulse.bpm > 0) {
-    statusText.textContent = "measuring, keep your finger still...";
-  } else if (pulse.last > 0) {
-    shown = pulse.last;
+  const shown = pulse.measuring ? 0 : pulse.last;
+  if (pulse.measuring) {
+    const beats = Math.min(pulse.beats, pulse.need);
+    statusText.textContent = `measuring: ${beats} of ${pulse.need} beats, keep your finger still`;
+  } else if (pulse.result === "done") {
+    statusText.textContent = `${heartWords(shown)}, you can lift your finger`;
+  } else if (pulse.result === "timeout") {
+    statusText.textContent = "no steady reading, press Measure to try again";
+  } else if (shown > 0) {
     statusText.textContent = `last reading, ${heartWords(shown)}`;
   } else {
-    statusText.textContent = "rest a finger on the sensor";
+    statusText.textContent = "press Measure, then rest a finger on the sensor";
   }
+  measureButton.disabled = pulse.measuring;
+  measureButton.textContent = pulse.measuring ? "Measuring..." : "Measure";
 
   bpmText.textContent = shown > 0 ? shown : "—";
   card.classList.remove("good", "warn", "bad", "beating");
   if (shown > 0) {
     card.classList.add(heartColor(shown));
   }
-  // heart only beats for a live steady reading, once per beat
-  if (pulse.steady) {
+  // heart beats at the reading's speed right after a good reading
+  if (shown > 0 && pulse.result === "done") {
     card.classList.add("beating");
-    card.style.setProperty("--beat", `${60 / pulse.bpm}s`);
+    card.style.setProperty("--beat", `${60 / shown}s`);
   }
 }

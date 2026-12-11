@@ -79,6 +79,9 @@ const int PULSE_MAX_BPM = 180;
 const int PULSE_BEATS = 8;
 const float PULSE_TOLERANCE = 0.15;
 
+// a reading gives up if it isn't steady by then (ms)
+const unsigned long MEASURE_TIMEOUT = 30000;
+
 // healthy range, outside it the speaker plays the alarm and an "alert" event goes out
 const int HEART_RATE_LOW = 50;
 const int HEART_RATE_HIGH = 110;

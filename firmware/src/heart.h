@@ -2,22 +2,28 @@
 
 #include "Particle.h"
 
-// heart rate check-in
+// heart rate reading
 // pulse sensor on A0, read with the course's pulse sensor library (pulsesensoramped_p2)
-// once the reading is steady: plays a couple of notes at the heart's tempo
+// a reading only happens after startMeasuring() (the page's Measure button)
+// once it's steady: plays a couple of notes at the heart's tempo
 // (going up if it's in range, clashing and going down if it's out of range)
-// and sends heart_rate (and an alert if out of range) to the dashboard
+// and sends heart_rate, heart_status (and an alert if out of range) to the dashboard
+// gives up after MEASURE_TIMEOUT
 
 void setupPulse();
 
 // call every loop, runs the library's beat callbacks
 void updatePulse();
 
+// start a reading, forgets any beats from before
+void startMeasuring();
+
 // call every loop, after updatePulse(): plays the tune and sends the reading once it's steady
 void updateCheckin();
 
 // pulse reading for the page (part of the "status" cloud variable), ex:
-// {"bpm":72,"steady":true,"ok":true,"last":72,"raw":2100,"amp":600,"beats":8}
-// bpm = live reading (0 = no finger), last = the last steady reading (0 = none yet)
-// raw, amp, beats = the sensor reading, how much the filtered signal swings, and readings collected
+// {"measuring":true,"result":"","last":72,"beats":5,"need":8,"raw":2100,"amp":600}
+// measuring = a reading is going, result = how the last one ended ("done", "timeout" or "")
+// last = the last finished reading (0 = none yet), beats of need collected so far
+// raw, amp = the sensor reading and how much the filtered signal swings (for the debug line)
 String pulseJson();

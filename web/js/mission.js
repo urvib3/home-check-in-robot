@@ -4,14 +4,14 @@
 // person: front camera, drive forward to them
 // water: back camera, back up to the bottle, close the gripper, then deliver it to a person
 import {
-  WATER_CLASSES, PERSON_CLOSE_WIDTH, BOTTLE_CLOSE, GRIPPER_CENTER, WATER_TOLERANCE, CENTER_TOLERANCE,
+  WATER_CLASSES, PERSON_CLOSE_WIDTH, GRAB_TOP, WATER_HORIZON, GRIPPER_CENTER, WATER_TOLERANCE, CENTER_TOLERANCE,
 } from "./config.js";
 
 // how to line up with each kind of target (see chooseCommand in steering.js)
 // a person: stop when their box is wide enough, anywhere near the middle
 // water: stop when its box is tall enough, right where the gripper is
 const TO_PERSON = { size: "width", close: PERSON_CLOSE_WIDTH, center: 0, tolerance: CENTER_TOLERANCE };
-const TO_WATER = { size: "height", close: BOTTLE_CLOSE, center: GRIPPER_CENTER, tolerance: WATER_TOLERANCE };
+const TO_WATER = { size: "top", close: GRAB_TOP, horizon: WATER_HORIZON, center: GRIPPER_CENTER, tolerance: WATER_TOLERANCE };
 
 // camera: "user" = front (selfie), "environment" = back, null = keep whatever is on
 const MISSIONS = {

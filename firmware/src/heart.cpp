@@ -75,13 +75,28 @@ bool pulseStable() {
 }
 
 
-// ---------- check-in: tune and dashboard once the reading is steady ----------
+// ---------- a reading: only when the page's Measure button starts one ----------
+// the sensor only sees light, with no finger it still finds "beats" in the noise,
+// so nothing is shown or sent unless a reading was started
 
-// true after the tune played for this reading, resets when the finger comes off
-bool readingDone = false;
+// true while a reading is going, from Measure until it's steady or times out
+bool measuring = false;
+unsigned long measureStartTime = 0;
 
-// the last steady reading, stays after the finger comes off
+// how the last reading ended: "" (none yet), "done" or "timeout"
+String measureResult = "";
+
+// the last finished reading, stays until the next one
 int lastSteadyBpm = 0;
+
+void startMeasuring() {
+    // forget beats from before, only this reading counts
+    bpmCount = 0;
+    nextBpm = 0;
+    measuring = true;
+    measureStartTime = millis();
+    measureResult = "";
+}
 
 bool heartRateOk(int bpm) {
     return bpm >= HEART_RATE_LOW && bpm <= HEART_RATE_HIGH;
@@ -113,36 +128,41 @@ void playResult(int bpm) {
 }
 
 void updateCheckin() {
-    // finger came off, get ready for the next reading
-    if (getBpm() == 0) {
-        readingDone = false;
+    if (!measuring) {
         return;
     }
 
-    // steady reading: play the tune and send it to the dashboard, once
-    if (!readingDone && pulseStable()) {
-        readingDone = true;
+    // steady: play the tune, keep it and send it to the dashboard, the reading is over
+    if (pulseStable()) {
+        measuring = false;
+        measureResult = "done";
         int bpm = getBpm();
         lastSteadyBpm = bpm;
         playResult(bpm);
-
         sendToDashboard("{\"heart_rate\":" + String(bpm) + ",\"heart_status\":\"" + heartStatus(bpm) + "\"}");
         if (!heartRateOk(bpm)) {
             sendToDashboard("{\"alert\":\"heart rate " + String(bpm) + " is " + heartStatus(bpm) + "\"}");
         }
         countCheckin();
         Serial.println("heart rate: " + String(bpm));
+        return;
+    }
+
+    // never got steady, give up
+    if (millis() - measureStartTime >= MEASURE_TIMEOUT) {
+        measuring = false;
+        measureResult = "timeout";
+        Note fail[] = {{NOTE_FS6, 300}};
+        playMelody(fail, 1);
+        Serial.println("heart rate: no steady reading");
     }
 }
 
 String pulseJson() {
-    int bpm = getBpm();
-    String steady = pulseStable() ? "true" : "false";
-    String ok = heartRateOk(bpm) ? "true" : "false";
-
     // raw reading and how much the filtered signal swung since the last read, for the debug line
     PulseSensor::Diagnostics sensor = PulseSensorAmped.getDiagnostics();
-    return "{\"bpm\":" + String(bpm) + ",\"steady\":" + steady + ",\"ok\":" + ok +
-           ",\"last\":" + String(lastSteadyBpm) + ",\"raw\":" + String(sensor.raw) +
-           ",\"amp\":" + String(sensor.peakToPeak) + ",\"beats\":" + String(bpmCount) + "}";
+    return "{\"measuring\":" + String(measuring ? "true" : "false") +
+           ",\"result\":\"" + measureResult + "\",\"last\":" + String(lastSteadyBpm) +
+           ",\"beats\":" + String(bpmCount) + ",\"need\":" + String(PULSE_BEATS) +
+           ",\"raw\":" + String(sensor.raw) + ",\"amp\":" + String(sensor.peakToPeak) + "}";
 }

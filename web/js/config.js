@@ -23,9 +23,6 @@ export const CENTER_TOLERANCE = 0.25;
 // from a couple of meters away, but their legs only get wide when they're close (~0.5 m)
 export const PERSON_CLOSE_WIDTH = 0.5;
 
-// water is close enough to grab when its box is this tall compared to the frame
-// (tune with the phone mounted on the robot)
-export const BOTTLE_CLOSE = 0.3;
 
 // where the middle of the gripper shows up in the back camera, same scale as the
 // center offset (-0.5 = left edge, 0 = middle, 0.5 = right edge), tune if the phone sits off center
@@ -52,15 +49,18 @@ export const MIN_FORWARD_MS = 300;
 export const SMOOTHING = 0.5;
 
 // grab only after the water is lined up this many frames in a row (one good frame could be luck)
-export const GRAB_FRAMES = 1;
+export const GRAB_FRAMES = 2;
 
-// the water was this close (1 = close enough to grab) and then dropped out of view:
+// the water's top was within this much of GRAB_TOP and then it dropped out of view:
 // it's right under the camera, grab it
-export const GRAB_IF_LOST = 0.5;
+export const GRAB_IF_LOST = 0.03;
 
-// the water's bottom edge reaches this far down the picture: it's at the gripper
-// (the robot itself fills the bottom third of the back camera, the arms start about 60% down)
-export const GRAB_BOTTOM = 0.6;
+// water is judged by the top of its box (the bottom can be hidden behind the robot)
+// things on the floor sit lower in the picture the closer they are:
+// far away the top is near WATER_HORIZON, in the arms it's GRAB_TOP down the picture
+// (red cup in the arms: top of the red part 38% down)
+export const GRAB_TOP = 0.37;
+export const WATER_HORIZON = 0.2;
 
 // slow pushes back after lining up, so the bottle sits all the way between the arms
 export const GRAB_NUDGES = 0;

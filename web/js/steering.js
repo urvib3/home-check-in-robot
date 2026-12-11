@@ -14,14 +14,18 @@ export function centerOffset(bbox, frameWidth) {
 
 // left / right until the target is centered, then forward until it's close
 // aim = how to judge it (from mission.js):
-//   size: "width" or "height", close: that size when we're there (fraction of the frame)
+//   size: "width" (box width) or "top" (box's top edge), close: that when we're there (fraction of the frame)
+//   horizon: for "top", where the top is when it's far away
 //   center: where it should end up across the frame, tolerance: how centered is centered
 // turns toward it are always small nudges ("left slow") so it doesn't swing past it
 // up close forward gets " slow" too so it lines up without overshooting
 export function chooseCommand(bbox, frameWidth, frameHeight, aim) {
-  const [, , w, h] = bbox;
-  const size = aim.size === "width" ? w / frameWidth : h / frameHeight;
-  const closeness = size / aim.close;   // 1 = there
+  const [, y, w] = bbox;
+  // how close, 1 = there: a person by how wide their box is,
+  // water by how far down the picture its top is (from the horizon to the arms)
+  const closeness = aim.size === "width"
+    ? w / frameWidth / aim.close
+    : (y / frameHeight - aim.horizon) / (aim.close - aim.horizon);
   const offset = centerOffset(bbox, frameWidth) - aim.center;
 
   // far away a loose center is fine, up close it has to be lined up exactly

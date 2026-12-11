@@ -63,6 +63,11 @@ export function sendServo(cmd) {
   return callFunction("servo", cmd);
 }
 
+// start a heart rate reading, the robot beeps when it's done
+export function sendMeasure() {
+  return callFunction("measure", "start");
+}
+
 // status led: "dim" (light blue), "flash" (looking) or "bright" (going to it)
 export function sendLed(mode) {
   return callFunction("led", mode);

@@ -65,6 +65,13 @@ int reportFunction(String what) {
     return 1;
 }
 
+// start a heart rate reading (the page's Measure button)
+int measureFunction(String unused) {
+    startMeasuring();
+    Serial.println("measure");
+    return 1;
+}
+
 int ledFunction(String mode) {
     int result = ledCommand(mode);
     Serial.println("led: " + mode + " -> " + String(result));
@@ -136,7 +143,7 @@ void sendCounts() {
     int findRate = finished > 0 ? found * 100 / finished : 0;
     sendToDashboard("{\"checkins\":" + String(counts.checkins) +
                     ",\"visits\":" + String(counts.visits) +
-                    ",\"water_delivered\":" + String(counts.waterDelivered) +
+                    ",\"water_grabbed\":" + String(counts.waterDelivered) +
                     ",\"missions_failed\":" + String(counts.missionsFailed) +
                     ",\"find_rate\":" + String(findRate) + "}");
 }
@@ -148,6 +155,7 @@ void setupCloud() {
     Particle.function("mission", missionFunction);
     Particle.function("led", ledFunction);
     Particle.function("report", reportFunction);
+    Particle.function("measure", measureFunction);
     Particle.variable("status", statusJson);
 
     // counts from before the last reboot, or start at zero

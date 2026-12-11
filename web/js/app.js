@@ -4,7 +4,7 @@
 // and the phone picks them up from the robot's "status" variable
 import {
   SEND_INTERVAL_MS, MISSION_SETTLE_MS, MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE, RED_BOTTOM, RED_MIN_SHARE,
-  GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS, GRAB_IF_LOST, GRAB_BOTTOM, BOTTLE_CLOSE,
+  GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS, GRAB_IF_LOST, GRAB_TOP,
 } from "./config.js";
 import { startCamera, loadModel, detectObjects, findRedCup, pick, drawDetections } from "./vision.js";
 import {
@@ -17,7 +17,7 @@ import {
   isMission, missionLabel, wantsPerson, aimFor, cameraFor, drivesBackward, progressText,
 } from "./mission.js";
 import {
-  hasToken, sendDrive, sendServo, sendMission, sendLed, sendReport, startStatus,
+  hasToken, sendDrive, sendServo, sendMission, sendLed, sendReport, sendMeasure, startStatus,
 } from "./particle.js";
 
 const video = document.getElementById("video");
@@ -49,7 +49,7 @@ let mission = "idle";
 let missionChangedAt = 0;
 let grabbing = false;              // closing the gripper on the bottle, don't drive
 let linedUpFrames = 0;             // frames in a row the water has been lined up to grab
-let waterCloseness = 0;            // how close the water was last seen, 1 = close enough to grab
+let waterCloseness = 0;            // how far down the picture the water's top was last seen
 
 // debug switches: swap left and right for a camera if the robot turns the wrong way with it
 const swapBoxes = {
@@ -380,13 +380,12 @@ function driveToward(things) {
 
   // the water is lined up with the gripper for a few frames in a row: grab it
   if (mission === "water") {
-    // grab as soon as it's close: tall enough, or touching the bottom of the picture
-    // (centering doesn't matter by then, the arms are wide), or it was nearly there
-    // and dropped out of view (too close for the camera)
-    const underCamera = !target && waterCloseness >= GRAB_IF_LOST;
-    if (box) waterCloseness = box[3] / video.videoHeight / BOTTLE_CLOSE;
-    const atBottom = box && box[1] + box[3] >= video.videoHeight * GRAB_BOTTOM;
-    linedUpFrames = box && (waterCloseness >= 1 || atBottom) ? linedUpFrames + 1 : 0;
+    // grab once its top reaches the arms (GRAB_TOP down the picture) a few frames in a row,
+    // or if it was right at the arms and then dropped out of view (too close to see)
+    const underCamera = !target && waterCloseness >= GRAB_TOP - GRAB_IF_LOST;
+    if (box) waterCloseness = box[1] / video.videoHeight;
+    const atArms = box && waterCloseness >= GRAB_TOP;
+    linedUpFrames = atArms ? linedUpFrames + 1 : 0;
     if (linedUpFrames >= GRAB_FRAMES || underCamera) {
       grabBottle();
       return target;
@@ -497,6 +496,17 @@ async function moveGripper(cmd) {
     setLinkStatus(e.message, "error");
   }
 }
+
+// heart rate: only measures when this is pressed (the sensor "finds" beats in noise otherwise)
+document.getElementById("measure-btn").addEventListener("click", async () => {
+  if (noToken()) return;
+  try {
+    await sendMeasure();
+    setLinkStatus("measuring heart rate", "ok");
+  } catch (e) {
+    setLinkStatus(e.message, "error");
+  }
+});
 
 setupServoButtons(document.getElementById("servos"), moveGripper);
 setupServoButtons(document.getElementById("servo-debug"), moveGripper);
