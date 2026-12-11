@@ -4,14 +4,14 @@
 // person: front camera, drive forward to them
 // water: back camera, back up to the bottle, close the gripper, then deliver it to a person
 import {
-  WATER_CLASSES, PERSON_CLOSE_WIDTH, GRAB_TOP, WATER_HORIZON, GRIPPER_CENTER, WATER_TOLERANCE, CENTER_TOLERANCE,
+  WATER_CLASSES, PERSON_CLOSE_HEIGHT, PERSON_TOLERANCE, GRAB_TOP, GRIPPER_CENTER, WATER_TOLERANCE,
 } from "./config.js";
 
 // how to line up with each kind of target (see chooseCommand in steering.js)
-// a person: stop when their box is wide enough, anywhere near the middle
-// water: stop when its box is tall enough, right where the gripper is
-const TO_PERSON = { size: "width", close: PERSON_CLOSE_WIDTH, gentle: true, maxMoveMs: 1000, maxTurnMs: 300, center: 0, tolerance: CENTER_TOLERANCE };
-const TO_WATER = { size: "top", close: GRAB_TOP, horizon: WATER_HORIZON, gentle: true, maxMoveMs: 800, maxTurnMs: 200, center: GRIPPER_CENTER, tolerance: WATER_TOLERANCE };
+// a person: stop when their box is tall enough (the original way), anywhere near the middle
+// water: stop when its top reaches the arms, lined up with the gripper
+const TO_PERSON = { size: "height", close: PERSON_CLOSE_HEIGHT, tolerance: PERSON_TOLERANCE, center: 0 };
+const TO_WATER = { size: "top", close: GRAB_TOP, center: GRIPPER_CENTER, tolerance: WATER_TOLERANCE };
 
 // camera: "user" = front (selfie), "environment" = back, null = keep whatever is on
 const MISSIONS = {
@@ -60,7 +60,6 @@ export function progressText(mission, target, cmd, searching) {
     if (mission === "deliver") return "here's your water!";
     return "grabbing the water...";
   }
-  if (target && cmd.endsWith(" slow")) return `lining up with ${thing}`;
   if (target) return `heading to ${thing}`;
   if (searching) return `looking ${searching} for ${thing}...`;
   return `looking for ${thing}...`;

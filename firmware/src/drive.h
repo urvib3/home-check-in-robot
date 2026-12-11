@@ -9,7 +9,6 @@ void setupDrive();
 
 // start a move: "forward", "back", "left", "right" or "stop"
 // add " hold" (ex: "left hold") for a longer move from the arrow pad
-// or " slow" (ex: "back slow") for a slower, shorter move when lining up up close
 // returns 1 if it worked, -1 for an unknown command
 int driveCommand(String cmd);
 

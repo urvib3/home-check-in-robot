@@ -4,7 +4,7 @@
 // and the phone picks them up from the robot's "status" variable
 import {
   SEND_INTERVAL_MS, SETTLE_MS,
-  DEFAULT_MOVE_MS, DEFAULT_TURN_MS, DEFAULT_SLOW_MOVE_MS, DEFAULT_SLOW_TURN_MS, MISSION_SETTLE_MS, MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE, RED_BOTTOM, RED_MIN_SHARE,
+  DEFAULT_MOVE_MS, DEFAULT_TURN_MS, MISSION_SETTLE_MS, MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE, RED_BOTTOM, RED_MIN_SHARE,
   GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS, GRAB_IF_LOST, GRAB_TOP,
 } from "./config.js";
 import { startCamera, loadModel, detectObjects, findRedCup, pick, drawDetections } from "./vision.js";
@@ -62,7 +62,7 @@ for (const [facing, box] of Object.entries(swapBoxes)) {
   box.addEventListener("change", () => localStorage.setItem(`swap-${facing}`, box.checked ? "1" : "0"));
 }
 
-// "left slow" -> "right slow" and back, when the switch for this camera is on
+// "left" -> "right" and back, when the switch for this camera is on
 function swapTurn(cmd) {
   if (!swapBoxes[facingMode].checked) return cmd;
   if (cmd.startsWith("left")) return cmd.replace("left", "right");
@@ -140,13 +140,12 @@ function showMission() {
 // stop and look: no steering from pictures taken before this (the robot was still moving)
 let lookAfter = 0;
 
-// how long the robot runs a command, ex: "left slow 150" = 150 ms, "forward" = DEFAULT_MOVE_MS
+// how long the robot runs a command: a turn DEFAULT_TURN_MS, a move DEFAULT_MOVE_MS
 function moveMs(cmd) {
   const ms = parseInt(cmd.split(" ").pop(), 10);
   if (!Number.isNaN(ms)) return ms;
   if (cmd === "stop") return 0;
   const turn = cmd.startsWith("left") || cmd.startsWith("right");
-  if (cmd.includes("slow")) return turn ? DEFAULT_SLOW_TURN_MS : DEFAULT_SLOW_MOVE_MS;
   return turn ? DEFAULT_TURN_MS : DEFAULT_MOVE_MS;
 }
 
@@ -161,7 +160,8 @@ async function sendNow(cmd) {
   try {
     await sendDrive(cmd);
     // the robot is moving now: look again once it's done and the picture has caught up
-    lookAfter = performance.now() + moveMs(cmd) + SETTLE_MS;
+    // (water only, going to a person keeps moving and re-checking like the arrow pad)
+    lookAfter = wantsPerson(mission) ? 0 : performance.now() + moveMs(cmd) + SETTLE_MS;
     lastSentCommand = cmd;
     sentCount++;
     setLinkStatus(`sent ${cmd} (#${sentCount})`, "ok");
@@ -243,7 +243,7 @@ async function grabBottle() {
 
   // a last little push back so the water sits all the way between the arms
   for (let i = 0; i < GRAB_NUDGES; i++) {
-    await send("back slow");
+    await send("back");
     await wait(GRAB_NUDGE_MS);
   }
   await wait(GRAB_WAIT_MS);
@@ -268,7 +268,7 @@ function setLed(state) {
   });
 }
 
-// debug: the last few decisions and why, ex: "left slow (at -0.31, 42% wide)"
+// debug: the last few decisions and why, ex: "left (at -0.31, 42% wide, 60% tall)"
 // at = where it is across the frame, -0.5 left edge, 0 center, 0.5 right edge
 const steerHistory = [];
 function logSteering(box, cmd) {
@@ -371,7 +371,8 @@ function driveToward(things) {
   const target = followTarget(things, video.videoWidth, turning);
 
   // in view: steer toward it (off the averaged box), otherwise go look where it went
-  const box = target ? smoothBox(target.bbox) : null;
+  // a person: steer off this frame's box like the original; water: size averaged over frames
+  const box = target ? (wantsPerson(mission) ? target.bbox : smoothBox(target.bbox)) : null;
   const cmd = box
     ? chooseCommand(box, video.videoWidth, video.videoHeight, aimFor(mission))
     : lostCommand(currentCommand);

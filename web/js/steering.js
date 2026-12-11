@@ -1,8 +1,7 @@
 // turns a detected target (person or water) into a drive command for the robot,
 // follows the same target from frame to frame, and goes looking when it's out of view
 import {
-  CENTER_TOLERANCE, SLOW_ZONE, LOST_FRAMES, MAX_JUMP, MOVE_THRESHOLD, SEARCH_TURNS, SMOOTHING,
-  TURN_MS_PER_OFFSET, MIN_TURN_MS, MAX_TURN_MS, FORWARD_MS, MIN_FORWARD_MS,
+  CENTER_TOLERANCE, LOST_FRAMES, MAX_JUMP, MOVE_THRESHOLD, SEARCH_TURNS, SMOOTHING,
 } from "./config.js";
 
 // where a box is across the frame
@@ -12,46 +11,18 @@ export function centerOffset(bbox, frameWidth) {
   return (x + w / 2) / frameWidth - 0.5;
 }
 
-// left / right until the target is centered, then forward until it's close
+// the original simple steering (commit 89a0c06, dec 10), same moves as the arrow pad:
+// off to one side: "left" / "right", centered: "forward" until it's close, then "stop"
 // aim = how to judge it (from mission.js):
-//   size: "width" (box width) or "top" (box's top edge), close: that when we're there (fraction of the frame)
-//   horizon: for "top", where the top is when it's far away
-//   gentle: every move slow and short (maxMoveMs, maxTurnMs), for creeping up on the water
 //   center: where it should end up across the frame, tolerance: how centered is centered
-// turns toward it are always small nudges ("left slow") so it doesn't swing past it
-// up close forward gets " slow" too so it lines up without overshooting
+//   size: "height" (box height) or "top" (box's top edge), close: that when we're there
 export function chooseCommand(bbox, frameWidth, frameHeight, aim) {
-  const [, y, w] = bbox;
-  // how close, 1 = there: a person by how wide their box is,
-  // water by how far down the picture its top is (from the horizon to the arms)
-  const closeness = aim.size === "width"
-    ? w / frameWidth / aim.close
-    : (y / frameHeight - aim.horizon) / (aim.close - aim.horizon);
+  const [, y, , h] = bbox;
   const offset = centerOffset(bbox, frameWidth) - aim.center;
-
-  // far away a loose center is fine, up close it has to be lined up exactly
-  const slow = closeness >= SLOW_ZONE;
-  const tolerance = slow ? aim.tolerance : Math.max(aim.tolerance, CENTER_TOLERANCE);
-  // 1. turn until it's lined up, longer the further off it is (ex: "left slow 150")
-  if (Math.abs(offset) > tolerance) {
-    const maxTurn = aim.gentle ? aim.maxTurnMs : MAX_TURN_MS;
-    const turnMs = clamp(Math.abs(offset) * TURN_MS_PER_OFFSET, MIN_TURN_MS, maxTurn);
-    return `${offset < 0 ? "left" : "right"} slow ${Math.round(turnMs)}`;
-  }
-  // 2. forward until it's close, longer the further away it is (ex: "forward 800")
-  if (!slow) {
-    const maxForward = aim.gentle ? aim.maxMoveMs : FORWARD_MS;
-    const forwardMs = clamp((1 - closeness) * FORWARD_MS, MIN_FORWARD_MS, maxForward);
-    return `forward${aim.gentle ? " slow" : ""} ${Math.round(forwardMs)}`;
-  }
-  // 3. slow forward the last bit
-  if (closeness < 1) return "forward slow";
-  // 4. there (water: the gripper closes)
-  return "stop";
-}
-
-function clamp(value, low, high) {
-  return Math.min(Math.max(value, low), high);
+  if (offset < -aim.tolerance) return "left";
+  if (offset > aim.tolerance) return "right";
+  const size = aim.size === "top" ? y / frameHeight : h / frameHeight;
+  return size < aim.close ? "forward" : "stop";
 }
 
 

@@ -51,15 +51,6 @@ int driveCommand(String cmd) {
     cmd.trim();
     cmd.toLowerCase();
 
-    // the camera can add how long to move in ms at the end (ex: "left slow 150"),
-    // short when it's nearly lined up or close, long when it's far
-    unsigned long customTime = 0;
-    int lastSpace = cmd.lastIndexOf(' ');
-    if (lastSpace > 0 && isDigit(cmd.charAt(lastSpace + 1))) {
-        customTime = constrain(cmd.substring(lastSpace + 1).toInt(), 0, 1500);
-        cmd = cmd.substring(0, lastSpace);
-    }
-
     // the arrow pad adds " hold" (ex: "left hold")
     // a held move lasts longer so it doesn't stutter between renewals
     bool hold = cmd.endsWith(" hold");
@@ -67,41 +58,29 @@ int driveCommand(String cmd) {
         cmd = cmd.substring(0, cmd.length() - 5);
     }
 
-    // the camera adds " slow" (ex: "back slow") when it's close, to line up without overshooting
-    bool slow = cmd.endsWith(" slow");
-    if (slow) {
-        cmd = cmd.substring(0, cmd.length() - 5);
-    }
-    int driveSpeed = slow ? SLOW_DRIVE_SPEED : DRIVE_SPEED;
-    int turnSpeed = slow ? SLOW_TURN_SPEED : TURN_SPEED;
-    unsigned long moveTime = slow ? SLOW_MOVE_TIME : MOVE_TIME;
-    unsigned long turnTime = slow ? SLOW_TURN_TIME : TURN_TIME;
-
     if (cmd == "stop") {
         stopDrive();
         return 1;
     }
 
     if (cmd == "forward") {
-        driveForward(driveSpeed);
-        moveDuration = moveTime;
+        driveForward(DRIVE_SPEED);
+        moveDuration = MOVE_TIME;
     } else if (cmd == "back") {
-        driveReverse(driveSpeed);
-        moveDuration = moveTime;
+        driveReverse(DRIVE_SPEED);
+        moveDuration = MOVE_TIME;
     } else if (cmd == "left") {
-        turnLeft(turnSpeed);
-        moveDuration = turnTime;
+        turnLeft(TURN_SPEED);
+        moveDuration = TURN_TIME;
     } else if (cmd == "right") {
-        turnRight(turnSpeed);
-        moveDuration = turnTime;
+        turnRight(TURN_SPEED);
+        moveDuration = TURN_TIME;
     } else {
         return -1;
     }
 
     if (hold) {
         moveDuration = HOLD_TIME;
-    } else if (customTime > 0) {
-        moveDuration = customTime;
     }
     currentMove = cmd;
     moveStartTime = millis();
