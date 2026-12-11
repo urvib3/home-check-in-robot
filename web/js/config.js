@@ -42,7 +42,17 @@ export const TURN_MS_PER_OFFSET = 500;
 export const MIN_TURN_MS = 80;
 export const MAX_TURN_MS = 300;
 export const FORWARD_MS = 1000;
-export const MIN_FORWARD_MS = 300;
+export const MIN_FORWARD_MS = 500;
+
+// stop and look: after each move, wait for it to finish plus this long (ms) before steering
+// again, so it never decides from a picture taken while it was still moving
+export const SETTLE_MS = 600;
+
+// how long the robot runs a move with no time on it (same as config.h)
+export const DEFAULT_MOVE_MS = 700;
+export const DEFAULT_TURN_MS = 200;
+export const DEFAULT_SLOW_MOVE_MS = 300;
+export const DEFAULT_SLOW_TURN_MS = 100;
 
 // boxes jump around a bit from frame to frame, steer off a running average
 // (0.5 = each new frame counts for half)

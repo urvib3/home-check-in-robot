@@ -3,7 +3,8 @@
 // any other device (like a laptop) starts and stops missions through the cloud,
 // and the phone picks them up from the robot's "status" variable
 import {
-  SEND_INTERVAL_MS, MISSION_SETTLE_MS, MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE, RED_BOTTOM, RED_MIN_SHARE,
+  SEND_INTERVAL_MS, SETTLE_MS,
+  DEFAULT_MOVE_MS, DEFAULT_TURN_MS, DEFAULT_SLOW_MOVE_MS, DEFAULT_SLOW_TURN_MS, MISSION_SETTLE_MS, MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE, RED_BOTTOM, RED_MIN_SHARE,
   GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS, GRAB_IF_LOST, GRAB_TOP,
 } from "./config.js";
 import { startCamera, loadModel, detectObjects, findRedCup, pick, drawDetections } from "./vision.js";
@@ -136,6 +137,19 @@ function showMission() {
 // ---------- sending to the robot ----------
 
 // waits for the last call so commands land in order (a stop never beats a move)
+// stop and look: no steering from pictures taken before this (the robot was still moving)
+let lookAfter = 0;
+
+// how long the robot runs a command, ex: "left slow 150" = 150 ms, "forward" = DEFAULT_MOVE_MS
+function moveMs(cmd) {
+  const ms = parseInt(cmd.split(" ").pop(), 10);
+  if (!Number.isNaN(ms)) return ms;
+  if (cmd === "stop") return 0;
+  const turn = cmd.startsWith("left") || cmd.startsWith("right");
+  if (cmd.includes("slow")) return turn ? DEFAULT_SLOW_TURN_MS : DEFAULT_SLOW_MOVE_MS;
+  return turn ? DEFAULT_TURN_MS : DEFAULT_MOVE_MS;
+}
+
 function send(cmd) {
   lastCall = lastCall.then(() => sendNow(cmd));
   return lastCall;
@@ -146,6 +160,8 @@ async function sendNow(cmd) {
   lastSendTime = performance.now();
   try {
     await sendDrive(cmd);
+    // the robot is moving now: look again once it's done and the picture has caught up
+    lookAfter = performance.now() + moveMs(cmd) + SETTLE_MS;
     lastSentCommand = cmd;
     sentCount++;
     setLinkStatus(`sent ${cmd} (#${sentCount})`, "ok");
@@ -320,6 +336,7 @@ async function detectLoop(id) {
   if (!cameraOn || id !== loopId) return;
 
   if (modelReady && video.readyState >= 2 && !switching) {
+    const frameTime = performance.now();
     const objects = await detectObjects(video);
 
     // the camera switched while the model was looking, this frame is from the old one
@@ -336,7 +353,8 @@ async function detectLoop(id) {
     // on a mission: only boxes for what we're looking for, and drive to it
     if (mission !== "idle" && !grabbing) {
       const things = wantsPerson(mission) ? people : water;
-      const target = driveToward(things);
+      // only steer from a picture taken after the last move finished (stop and look)
+      const target = frameTime >= lookAfter ? driveToward(things) : null;
       drawDetections(overlay, video, things, target);
     } else {
       drawDetections(overlay, video, people.concat(water), null);

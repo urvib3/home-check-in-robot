@@ -70,7 +70,7 @@ export function findRedCup(video, bottom, minShare) {
   const pixels = colorContext.getImageData(0, 0, w, h).data;
 
   // red: much more red than green or blue (the wood floor is orange, not this red)
-  const rows = new Array(h).fill(0);
+  const red = new Uint8Array(w * h);
   const cols = new Array(w).fill(0);
   let count = 0;
   const maxY = Math.floor(h * bottom);
@@ -79,7 +79,7 @@ export function findRedCup(video, bottom, minShare) {
       const i = (y * w + x) * 4;
       const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
       if (r > 90 && r > 2.2 * g && r > 2.2 * b) {
-        rows[y]++;
+        red[y * w + x] = 1;
         cols[x]++;
         count++;
       }
@@ -87,23 +87,27 @@ export function findRedCup(video, bottom, minShare) {
   }
   if (count < minShare * w * h) return null;
 
-  // the box: rows and columns with a few red pixels (a stray red pixel doesn't stretch it)
-  const edges = (counts) => {
-    let first = -1, last = -1;
-    counts.forEach((c, i) => {
-      if (c >= 2) {
-        if (first < 0) first = i;
-        last = i;
-      }
-    });
-    return [first, last];
-  };
-  const [x0, x1] = edges(cols);
-  const [y0, y1] = edges(rows);
-  if (x0 < 0 || y0 < 0) return null;
+  // only the biggest red patch: start at the reddest column and spread out while the
+  // next columns are still red (2+ red pixels), so something else red in the picture
+  // doesn't stretch the box toward it; then the same for rows, inside those columns
+  const [x0, x1] = spread(cols, cols.indexOf(Math.max(...cols)));
+  const rows = new Array(h).fill(0);
+  for (let y = 0; y < maxY; y++) {
+    for (let x = x0; x <= x1; x++) rows[y] += red[y * w + x];
+  }
+  const [y0, y1] = spread(rows, rows.indexOf(Math.max(...rows)));
   const sx = frameW / w;
   const sy = frameH / h;
   return { class: "cup", score: 0.99, bbox: [x0 * sx, y0 * sy, (x1 - x0 + 1) * sx, (y1 - y0 + 1) * sy] };
+}
+
+// from index start, go left and right while the counts stay at 2 or more: [first, last]
+function spread(counts, start) {
+  let first = start;
+  let last = start;
+  while (first > 0 && counts[first - 1] >= 2) first--;
+  while (last < counts.length - 1 && counts[last + 1] >= 2) last++;
+  return [first, last];
 }
 
 // only these classes, and only the ones the model is sure enough about

@@ -16,6 +16,7 @@ export function centerOffset(bbox, frameWidth) {
 // aim = how to judge it (from mission.js):
 //   size: "width" (box width) or "top" (box's top edge), close: that when we're there (fraction of the frame)
 //   horizon: for "top", where the top is when it's far away
+//   gentle: every move slow and short (maxMoveMs, maxTurnMs), for creeping up on the water
 //   center: where it should end up across the frame, tolerance: how centered is centered
 // turns toward it are always small nudges ("left slow") so it doesn't swing past it
 // up close forward gets " slow" too so it lines up without overshooting
@@ -33,13 +34,15 @@ export function chooseCommand(bbox, frameWidth, frameHeight, aim) {
   const tolerance = slow ? aim.tolerance : Math.max(aim.tolerance, CENTER_TOLERANCE);
   // 1. turn until it's lined up, longer the further off it is (ex: "left slow 150")
   if (Math.abs(offset) > tolerance) {
-    const turnMs = clamp(Math.abs(offset) * TURN_MS_PER_OFFSET, MIN_TURN_MS, MAX_TURN_MS);
+    const maxTurn = aim.gentle ? aim.maxTurnMs : MAX_TURN_MS;
+    const turnMs = clamp(Math.abs(offset) * TURN_MS_PER_OFFSET, MIN_TURN_MS, maxTurn);
     return `${offset < 0 ? "left" : "right"} slow ${Math.round(turnMs)}`;
   }
   // 2. forward until it's close, longer the further away it is (ex: "forward 800")
   if (!slow) {
-    const forwardMs = clamp((1 - closeness) * FORWARD_MS, MIN_FORWARD_MS, FORWARD_MS);
-    return `forward ${Math.round(forwardMs)}`;
+    const maxForward = aim.gentle ? aim.maxMoveMs : FORWARD_MS;
+    const forwardMs = clamp((1 - closeness) * FORWARD_MS, MIN_FORWARD_MS, maxForward);
+    return `forward${aim.gentle ? " slow" : ""} ${Math.round(forwardMs)}`;
   }
   // 3. slow forward the last bit
   if (closeness < 1) return "forward slow";

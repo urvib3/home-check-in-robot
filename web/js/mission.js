@@ -10,8 +10,8 @@ import {
 // how to line up with each kind of target (see chooseCommand in steering.js)
 // a person: stop when their box is wide enough, anywhere near the middle
 // water: stop when its box is tall enough, right where the gripper is
-const TO_PERSON = { size: "width", close: PERSON_CLOSE_WIDTH, center: 0, tolerance: CENTER_TOLERANCE };
-const TO_WATER = { size: "top", close: GRAB_TOP, horizon: WATER_HORIZON, center: GRIPPER_CENTER, tolerance: WATER_TOLERANCE };
+const TO_PERSON = { size: "width", close: PERSON_CLOSE_WIDTH, gentle: true, maxMoveMs: 1000, maxTurnMs: 300, center: 0, tolerance: CENTER_TOLERANCE };
+const TO_WATER = { size: "top", close: GRAB_TOP, horizon: WATER_HORIZON, gentle: true, maxMoveMs: 800, maxTurnMs: 200, center: GRIPPER_CENTER, tolerance: WATER_TOLERANCE };
 
 // camera: "user" = front (selfie), "environment" = back, null = keep whatever is on
 const MISSIONS = {

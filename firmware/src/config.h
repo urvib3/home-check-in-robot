@@ -17,7 +17,7 @@ const int PIN_BIN2 = D4;
 const int PIN_PWMB = A5;
 
 // speeds (0-255), need to be tuned
-const int DRIVE_SPEED = 230;
+const int DRIVE_SPEED = 160;  // slow and steady, faster drifts and overshoots
 
 // extra speed for one motor when going straight, if one is weaker and it curves
 // (curves left = left motor is weak, raise LEFT_TRIM; curves right = raise RIGHT_TRIM)
