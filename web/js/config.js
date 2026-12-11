@@ -20,11 +20,10 @@ export const CENTER_TOLERANCE = 0.25;
 
 // going to a person works the original way (dec 10, worked best): a turn if they're more
 // than PERSON_TOLERANCE off center, otherwise forward until they're close
-// close = their box is PERSON_CLOSE_WIDTH of the frame's width (0.4 = 40%), about half the
-// distance of the original stop (box 60% of the height, ~20% wide); up close the height
-// can't grow past the whole frame but the width keeps growing
+// close = their box is PERSON_CLOSE_WIDTH of the frame's width (0.65 = 65%)
+// (up close the height can't grow past the whole frame but the width keeps growing)
 export const PERSON_TOLERANCE = 0.15;
-export const PERSON_CLOSE_WIDTH = 0.4;
+export const PERSON_CLOSE_WIDTH = 0.65;
 
 
 // where the middle of the gripper shows up in the back camera, same scale as the
