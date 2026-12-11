@@ -271,6 +271,30 @@ button.primary { background: var(--accent); color: #fff; padding: 12px 22px; }
   backdrop-filter: blur(6px);
 }
 
+.flip {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.85rem;
+  backdrop-filter: blur(6px);
+}
+.flip svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 
 /* ---------- drive pad: forward on top, left stop right, back on the bottom ---------- */
 

@@ -15,7 +15,9 @@ import { setupPad } from "./pad.js";
 import { setupServoButtons } from "./servos.js";
 import { showPulse } from "./heart.js";
 import { startStatus } from "./status.js";
-import { isMission, missionLabel, wantsPerson, closeEnough, progressText } from "./mission.js";
+import {
+  isMission, missionLabel, wantsPerson, closeEnough, cameraFor, drivesBackward, progressText,
+} from "./mission.js";
 import { hasToken, sendDrive, sendServo, sendMission } from "./particle.js";
 
 const video = document.getElementById("video");
@@ -24,6 +26,7 @@ const commandText = document.getElementById("command");
 const cameraOff = document.getElementById("camera-off");
 const cameraBtn = document.getElementById("camera-btn");
 const flipBtn = document.getElementById("flip-btn");
+const flipLabel = document.getElementById("flip-label");
 const modelStatus = document.getElementById("model-status");
 const connection = document.getElementById("connection");
 const missionLabelText = document.getElementById("mission-label");
@@ -37,7 +40,9 @@ const distanceText = document.getElementById("distance");
 
 let modelReady = false;
 let cameraOn = false;              // true = this device is the robot's eyes and drives missions
-let facingMode = "environment";    // back camera, faces the same way as the robot
+// "user" = front (selfie) camera, looks where the robot drives
+// "environment" = back camera, looks behind the robot at the gripper
+let facingMode = "user";
 
 // the mission now, and when this page last changed it
 let mission = "idle";
@@ -118,10 +123,6 @@ async function sendNow(cmd) {
     // 0 = the robot's distance sensor says something is in the way
     if (result === 0) {
       setLinkStatus(`blocked, something in front (#${sentCount})`, "error");
-      // going in for the bottle and it's right in front: grab it
-      if (cmd === "forward near" && mission === "water") {
-        grabBottle();
-      }
     } else {
       setLinkStatus(`sent ${cmd} (#${sentCount})`, "ok");
     }
@@ -177,9 +178,11 @@ function applyMission(next) {
   lastSentCommand = null;
   grabbing = false;
 
-  // the eyes get the robot ready: open the gripper for the bottle, stop when done
+  // the eyes get the robot ready: open the gripper for the bottle, stop when done,
+  // and switch to the camera facing the way this mission goes
   if (cameraOn && next === "water") moveGripper("open");
   if (cameraOn && next === "idle") send("stop");
+  if (cameraOn && cameraFor(next)) useCamera(cameraFor(next));
   showMission();
 }
 
@@ -280,13 +283,14 @@ function driveToward(things) {
   commandText.textContent = cmd;
   setDetail(progressText(mission, target, cmd, searchSide()));
 
-  // right in front of the bottle: grab it
+  // the bottle is between the gripper arms: grab it
   if (mission === "water" && target && cmd === "stop") {
     grabBottle();
     return target;
   }
-  // going for the bottle can get closer than the usual stop distance
-  maybeSend(mission === "water" && cmd === "forward" ? "forward near" : cmd);
+  // back camera: the target is behind the robot, so back up toward it
+  // (left / right stay the same, turning left swings the back to the right side of the picture)
+  maybeSend(drivesBackward(mission) && cmd === "forward" ? "back" : cmd);
   return target;
 }
 
@@ -308,22 +312,37 @@ async function turnOnCamera() {
     await startCamera(video, facingMode);
     cameraOn = true;
     cameraOff.hidden = true;
-    flipBtn.disabled = false;
+    flipBtn.hidden = false;
+    flipLabel.textContent = facingMode === "user" ? "front" : "back";
     keepScreenOn();
     showMission();
+    // a new loop, the old one (if any) sees the new id and stops
     const id = ++loopId;
     requestAnimationFrame(() => detectLoop(id));
   } catch (e) {
+    cameraOn = false;
+    cameraOff.hidden = false;
+    flipBtn.hidden = true;
     modelStatus.textContent = `camera error: ${e.message} (needs https and camera permission)`;
   }
 }
 
-cameraBtn.addEventListener("click", turnOnCamera);
+// switch to the front ("user") or back ("environment") camera
+async function useCamera(facing) {
+  if (facing === facingMode) return;
+  facingMode = facing;
+  resetTracker();
+  if (cameraOn) await turnOnCamera();
+}
 
-flipBtn.addEventListener("click", async () => {
-  facingMode = facingMode === "environment" ? "user" : "environment";
-  cameraOn = false;
-  await turnOnCamera();
+// starts with the camera the mission needs (front if there's no mission)
+cameraBtn.addEventListener("click", () => {
+  facingMode = cameraFor(mission) || facingMode;
+  turnOnCamera();
+});
+
+flipBtn.addEventListener("click", () => {
+  useCamera(facingMode === "user" ? "environment" : "user");
 });
 
 

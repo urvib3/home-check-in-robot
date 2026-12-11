@@ -8,7 +8,7 @@
 void setMotor(int pin1, int pin2, int pinPwm, int speed) {
     digitalWrite(pin1, speed > 0 ? HIGH : LOW);
     digitalWrite(pin2, speed < 0 ? HIGH : LOW);
-    analogWrite(pinPwm, abs(speed));
+    analogWrite(pinPwm, abs(speed), MOTOR_PWM_FREQUENCY);
 }
 
 void setMotors(int leftSpeed, int rightSpeed) {

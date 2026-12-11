@@ -9,7 +9,6 @@ void setupDrive();
 
 // start a move: "forward", "back", "left", "right" or "stop"
 // add " hold" (ex: "left hold") for a longer move from the arrow pad
-// "forward near" goes up to GRAB_DISTANCE instead of STOP_DISTANCE (grabbing the bottle)
 // returns 1 if it worked, 0 if forward is blocked by an obstacle, -1 for an unknown command
 int driveCommand(String cmd);
 

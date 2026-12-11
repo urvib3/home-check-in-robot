@@ -22,6 +22,11 @@ const int TURN_SPEED = 150;  // lower = slower, more exact turns
 
 // -1 if a wheel spins backward when driving forward
 // (or swap that motor's red and black wires)
+// motor pwm runs at the servo frequency (50 Hz)
+// all pwm pins share one timer, so a different motor frequency scrambles the servo signal
+// and the gripper arms jump to random angles while driving
+const int MOTOR_PWM_FREQUENCY = 50;
+
 const int LEFT_DIRECTION = -1;
 const int RIGHT_DIRECTION = -1;
 
@@ -43,9 +48,6 @@ const int PIN_ECHO = D10;
 // forward stops when something is closer than this (30 cm = about a foot)
 const float STOP_DISTANCE = 30.0;
 
-// when going in to grab the water bottle ("forward near"), it can get this close instead
-const float GRAB_DISTANCE = 8.0;
-
 // time between pings, an echo can take up to about 38 ms
 const unsigned long PING_INTERVAL = 60;
 
@@ -57,6 +59,9 @@ const unsigned long READING_TIMEOUT = 500;
 // D15 (MO) and D16 (MI) are the PWM pins left after the motors
 const int PIN_LEFT_SERVO = D15;
 const int PIN_RIGHT_SERVO = D16;
+
+// re-send each servo's angle this often so it holds its spot (ms)
+const unsigned long SERVO_REFRESH = 500;
 
 // servo angles (0-180), each arm tuned on its own
 const int LEFT_OPEN_ANGLE = 150;

@@ -17,7 +17,7 @@ firmware/                Photon 2 code (open this folder in Particle Workbench)
   src/config.h           pins and timing for the whole robot
   src/motors.h/.cpp      motors: forward, reverse, turn, stop helpers
   src/drive.h/.cpp       timed moves on top of motors, stop on their own
-  src/obstacle.h/.cpp    hc-sr04 distance, blocks forward under 30 cm (8 cm for "forward near")
+  src/obstacle.h/.cpp    hc-sr04 distance, blocks forward under 30 cm
   src/servos.h/.cpp      gripper (2 servos), "servo" cloud function: open / close each arm
   src/pulse.h/.cpp       pulse sensor: finds heartbeats, averages bpm, says when it's steady
   src/speaker.h/.cpp     beeps and short tunes in software (no pwm)
@@ -70,14 +70,15 @@ The token is never in the code, but it is readable on the public site, so if it 
 Open the page on the **phone on the robot** and on a **laptop** (or a second phone).
 1. On the robot's phone, press **Start camera**. That phone is now the robot's eyes: it does the driving for missions and keeps its screen on.
 2. On either device, press a mission:
-   - **Go to person**: finds a person (turns to look if no one is in view), drives up to them, and keeps following.
-   - **Get water**: opens the gripper, finds a bottle or cup, drives right up to it, closes the gripper, then brings it to a person.
+   - **Go to person**: uses the front (selfie) camera, finds a person (turns to look if no one is in view), drives up to them, and keeps following.
+   - **Get water**: opens the gripper, switches to the back camera (the gripper is on the back), finds a bottle or cup, backs up to it, closes the gripper, then switches to the front camera and brings it to a person.
    - **Stop**: ends the mission and stops the motors.
    The laptop calls the `mission` cloud function, and the robot's phone picks it up from the `status` variable within about 1.5 s.
 3. **Drive** arrows: tap for a short move, hold to keep going, let go to stop. Pressing an arrow ends any mission.
 4. **Gripper**: open / close both arms.
 5. **Heart rate**: green in range (50-110), yellow within 10 of it, red past that.
-6. **Debug** (closed by default): last command, what the camera sees, distance sensor, raw pulse sensor reading, flip camera, and per-arm servo buttons and angles.
+6. **Camera flip**: the button in the corner of the video switches front / back by hand.
+7. **Debug** (closed by default): last command, what the camera sees, distance sensor, raw pulse sensor reading, and per-arm servo buttons and angles.
 
 Steering: left/right until the target is in the middle 30% of the frame, forward until a person fills 60% of the height (a bottle 45%), then stop. If it can't find what it's looking for in 10 s, the mission ends. Tune it in `web/js/config.js`.
 

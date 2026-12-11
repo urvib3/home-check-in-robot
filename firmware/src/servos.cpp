@@ -7,18 +7,43 @@
 Servo leftServo;
 Servo rightServo;
 
-// attach on the first move so a servo doesn't jump at power on
+// where each servo should be, re-sent every SERVO_REFRESH
+int leftAngle = LEFT_OPEN_ANGLE;
+int rightAngle = RIGHT_OPEN_ANGLE;
+unsigned long lastRefreshTime = 0;
+
 void moveServo(Servo &servo, int pin, int angle) {
     if (!servo.attached()) {
         servo.attach(pin);
     }
     servo.write(angle);
+
+    // remember it so updateServos() keeps it there
+    if (&servo == &leftServo) {
+        leftAngle = angle;
+    } else {
+        rightAngle = angle;
+    }
 }
 
 void openLeft() { moveServo(leftServo, PIN_LEFT_SERVO, LEFT_OPEN_ANGLE); }
 void closeLeft() { moveServo(leftServo, PIN_LEFT_SERVO, LEFT_CLOSED_ANGLE); }
 void openRight() { moveServo(rightServo, PIN_RIGHT_SERVO, RIGHT_OPEN_ANGLE); }
 void closeRight() { moveServo(rightServo, PIN_RIGHT_SERVO, RIGHT_CLOSED_ANGLE); }
+
+void setupServos() {
+    openLeft();
+    openRight();
+}
+
+void updateServos() {
+    if (millis() - lastRefreshTime < SERVO_REFRESH) {
+        return;
+    }
+    lastRefreshTime = millis();
+    moveServo(leftServo, PIN_LEFT_SERVO, leftAngle);
+    moveServo(rightServo, PIN_RIGHT_SERVO, rightAngle);
+}
 
 // true if the text is a whole number from 0 to 180
 bool isAngle(String text) {

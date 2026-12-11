@@ -16,6 +16,3 @@ float getDistance();
 
 // true if something is closer than STOP_DISTANCE
 bool obstacleAhead();
-
-// true if something is closer than limit (cm)
-bool obstacleWithin(float limit);

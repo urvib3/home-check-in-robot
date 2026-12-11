@@ -66,6 +66,13 @@
         <video id="video" playsinline muted autoplay></video>
         <canvas id="overlay"></canvas>
         <div id="command" class="command" hidden>--</div>
+        <!-- front (selfie) camera looks ahead of the robot, back camera looks at the gripper -->
+        <button id="flip-btn" class="flip" hidden aria-label="flip camera">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 11a8 8 0 0 1 14.3-4.9M19 3v4h-4M20 13a8 8 0 0 1-14.3 4.9M5 21v-4h4"/>
+          </svg>
+          <span id="flip-label">front</span>
+        </button>
         <div id="camera-off" class="camera-off">
           <p>Open this on the phone on the robot<br>so it can see where to go</p>
           <button id="camera-btn" class="primary">Start camera</button>
@@ -106,7 +113,6 @@
         <p>Distance ahead: <span id="distance">--</span></p>
         <p>Pulse sensor: <span id="pulse-raw">--</span></p>
       </div>
-      <button id="flip-btn" disabled>Flip camera</button>
 
       <!-- move one arm at a time, or type an angle to calibrate -->
       <div id="servo-debug" class="servo-debug">

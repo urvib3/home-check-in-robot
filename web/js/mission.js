@@ -1,13 +1,16 @@
 // missions: what the robot looks for and when it's there
 // any device can start one, the phone on the robot (camera on) does the driving
-// water: find a bottle, drive up to it, close the gripper, then deliver it to a person
+// the phone's front (selfie) camera faces where the robot drives, the back camera faces the gripper
+// person: front camera, drive forward to them
+// water: back camera, back up to the bottle, close the gripper, then deliver it to a person
 import { WATER_CLASSES, PERSON_CLOSE, BOTTLE_CLOSE } from "./config.js";
 
+// camera: "user" = front (selfie), "environment" = back, null = keep whatever is on
 const MISSIONS = {
-  idle: { label: "Ready", looksFor: [], close: 0 },
-  person: { label: "Going to a person", looksFor: ["person"], close: PERSON_CLOSE },
-  water: { label: "Getting water", looksFor: WATER_CLASSES, close: BOTTLE_CLOSE },
-  deliver: { label: "Bringing the water", looksFor: ["person"], close: PERSON_CLOSE },
+  idle: { label: "Ready", looksFor: [], close: 0, camera: null },
+  person: { label: "Going to a person", looksFor: ["person"], close: PERSON_CLOSE, camera: "user" },
+  water: { label: "Getting water", looksFor: WATER_CLASSES, close: BOTTLE_CLOSE, camera: "environment" },
+  deliver: { label: "Bringing the water", looksFor: ["person"], close: PERSON_CLOSE, camera: "user" },
 };
 
 // true for a mission the robot knows
@@ -28,6 +31,16 @@ export function wantsPerson(mission) {
 // how tall the target's box is when we're there (fraction of the frame height)
 export function closeEnough(mission) {
   return MISSIONS[mission].close;
+}
+
+// which camera the mission uses ("user" = front, "environment" = back, null = either)
+export function cameraFor(mission) {
+  return MISSIONS[mission].camera;
+}
+
+// true if the mission drives backward (the back camera looks behind the robot, at the gripper)
+export function drivesBackward(mission) {
+  return MISSIONS[mission].camera === "environment";
 }
 
 // what the robot is doing right now, for the line under the mission name

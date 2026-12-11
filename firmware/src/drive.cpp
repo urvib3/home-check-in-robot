@@ -8,9 +8,6 @@ String currentMove = "stop";
 unsigned long moveStartTime = 0;
 unsigned long moveDuration = 0;
 
-// how close forward can get before it stops (smaller for "forward near")
-float stopLimit = STOP_DISTANCE;
-
 void stopDrive() {
     stopMotors();
     currentMove = "stop";
@@ -33,20 +30,13 @@ int driveCommand(String cmd) {
         cmd = cmd.substring(0, cmd.length() - 5);
     }
 
-    // grabbing the water bottle adds " near" so it can drive right up to it
-    bool near = cmd.endsWith(" near");
-    if (near) {
-        cmd = cmd.substring(0, cmd.length() - 5);
-    }
-    float limit = near ? GRAB_DISTANCE : STOP_DISTANCE;
-
     if (cmd == "stop") {
         stopDrive();
         return 1;
     }
 
     // something in the way, don't go forward (turns and back still work)
-    if (cmd == "forward" && obstacleWithin(limit)) {
+    if (cmd == "forward" && obstacleAhead()) {
         stopDrive();
         return 0;
     }
@@ -71,14 +61,13 @@ int driveCommand(String cmd) {
         moveDuration = HOLD_TIME;
     }
     currentMove = cmd;
-    stopLimit = limit;
     moveStartTime = millis();
     return 1;
 }
 
 void updateDrive() {
     // something showed up in front while driving forward, stop
-    if (currentMove == "forward" && obstacleWithin(stopLimit)) {
+    if (currentMove == "forward" && obstacleAhead()) {
         stopDrive();
     }
 

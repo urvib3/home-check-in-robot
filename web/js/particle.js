@@ -52,7 +52,7 @@ export async function getStatus() {
 }
 
 // forward, back, left, right or stop
-// add " hold" for the arrow pad, or " near" to drive right up to the water bottle
+// add " hold" for the arrow pad
 export function sendDrive(cmd) {
   return callFunction("drive", cmd);
 }

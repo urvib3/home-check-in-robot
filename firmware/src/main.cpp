@@ -80,6 +80,7 @@ void setup() {
 
     setupObstacle();
     setupDrive();
+    setupServos();
     setupPulse();
     setupSpeaker();
     setupDisplay();
@@ -92,6 +93,9 @@ void loop() {
 
     // stops the motors when the current move runs out
     updateDrive();
+
+    // keeps the gripper arms where they were told to go
+    updateServos();
 
     // heart rate check-in: read the pulse, tick on beats, play the result tune
     updatePulse();
