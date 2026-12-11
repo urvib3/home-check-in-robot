@@ -16,10 +16,10 @@ void setMotors(int leftSpeed, int rightSpeed) {
     setMotor(PIN_BIN1, PIN_BIN2, PIN_PWMB, rightSpeed * RIGHT_DIRECTION);
 }
 
-void driveForward() { setMotors(DRIVE_SPEED, DRIVE_SPEED); }
-void driveReverse() { setMotors(-DRIVE_SPEED, -DRIVE_SPEED); }
-void turnLeft() { setMotors(-TURN_SPEED, TURN_SPEED); }
-void turnRight() { setMotors(TURN_SPEED, -TURN_SPEED); }
+void driveForward(int speed) { setMotors(speed, speed); }
+void driveReverse(int speed) { setMotors(-speed, -speed); }
+void turnLeft(int speed) { setMotors(-speed, speed); }
+void turnRight(int speed) { setMotors(speed, -speed); }
 void stopMotors() { setMotors(0, 0); }
 
 void setupMotors() {

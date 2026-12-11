@@ -3,14 +3,22 @@
 // the phone's front (selfie) camera faces where the robot drives, the back camera faces the gripper
 // person: front camera, drive forward to them
 // water: back camera, back up to the bottle, close the gripper, then deliver it to a person
-import { WATER_CLASSES, PERSON_CLOSE, BOTTLE_CLOSE } from "./config.js";
+import {
+  WATER_CLASSES, PERSON_CLOSE_WIDTH, BOTTLE_CLOSE, GRIPPER_CENTER, WATER_TOLERANCE, CENTER_TOLERANCE,
+} from "./config.js";
+
+// how to line up with each kind of target (see chooseCommand in steering.js)
+// a person: stop when their box is wide enough, anywhere near the middle
+// water: stop when its box is tall enough, right where the gripper is
+const TO_PERSON = { size: "width", close: PERSON_CLOSE_WIDTH, center: 0, tolerance: CENTER_TOLERANCE };
+const TO_WATER = { size: "height", close: BOTTLE_CLOSE, center: GRIPPER_CENTER, tolerance: WATER_TOLERANCE };
 
 // camera: "user" = front (selfie), "environment" = back, null = keep whatever is on
 const MISSIONS = {
-  idle: { label: "Ready", looksFor: [], close: 0, camera: null },
-  person: { label: "Going to a person", looksFor: ["person"], close: PERSON_CLOSE, camera: "user" },
-  water: { label: "Getting water", looksFor: WATER_CLASSES, close: BOTTLE_CLOSE, camera: "environment" },
-  deliver: { label: "Bringing the water", looksFor: ["person"], close: PERSON_CLOSE, camera: "user" },
+  idle: { label: "Ready", looksFor: [], aim: null, camera: null },
+  person: { label: "Going to a person", looksFor: ["person"], aim: TO_PERSON, camera: "user" },
+  water: { label: "Getting water", looksFor: WATER_CLASSES, aim: TO_WATER, camera: "environment" },
+  deliver: { label: "Bringing the water", looksFor: ["person"], aim: TO_PERSON, camera: "user" },
 };
 
 // true for a mission the robot knows
@@ -28,9 +36,9 @@ export function wantsPerson(mission) {
   return MISSIONS[mission].looksFor.includes("person");
 }
 
-// how tall the target's box is when we're there (fraction of the frame height)
-export function closeEnough(mission) {
-  return MISSIONS[mission].close;
+// how to line up with the target, for chooseCommand()
+export function aimFor(mission) {
+  return MISSIONS[mission].aim;
 }
 
 // which camera the mission uses ("user" = front, "environment" = back, null = either)
@@ -52,6 +60,7 @@ export function progressText(mission, target, cmd, searching) {
     if (mission === "deliver") return "here's your water!";
     return "grabbing the water...";
   }
+  if (target && cmd.endsWith(" slow")) return `lining up with ${thing}`;
   if (target) return `heading to ${thing}`;
   if (searching) return `looking ${searching} for ${thing}...`;
   return `looking for ${thing}...`;

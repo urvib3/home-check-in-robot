@@ -89,7 +89,7 @@ Open the page on the **phone on the robot** and on a **laptop** (or a second pho
 6. **Camera flip**: the button in the corner of the video switches front / back by hand.
 7. **Debug** (closed by default): last command, what the camera sees, distance sensor, raw pulse sensor reading, and per-arm servo buttons and angles.
 
-Steering: left/right until the target is in the middle 30% of the frame, forward until a person fills 60% of the height (a bottle 45%), then stop. If it can't find what it's looking for in 10 s, the mission ends. Tune it in `web/js/config.js`.
+Steering: left/right until the target is near the middle, then forward. A person counts as close when their box is half the frame **wide** (height doesn't work: from the floor a standing person fills the frame top to bottom from a couple of meters away); the distance sensor stopping it at 30 cm also counts as there. Water (bottle, cup or glass) counts as close when its box is 45% of the frame tall and lined up with the gripper (within 7%). Near the target it switches to slow, short moves ("back slow"), waits for 3 lined-up frames in a row, gives one slow push back, then closes the gripper. If it can't find what it's looking for in 10 s, the mission ends. Detection is COCO-SSD mobilenet_v2. Tune it all in `web/js/config.js`.
 
 Safety: every move only runs 600 ms (turns 200 ms, held arrows 1 s) on the robot, so if the phone loses connection the robot stops on its own. The ultrasonic sensor (A1 trig, D10 echo) stops forward driving when something is closer than 30 cm; turns and back still work so it can get out. Without the sensor plugged in, nothing is blocked.
 

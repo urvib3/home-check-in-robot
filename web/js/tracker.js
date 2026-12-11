@@ -1,11 +1,12 @@
 // follows the same target (person or bottle) from frame to frame, and goes looking when it's out of view
-import { CENTER_TOLERANCE, LOST_FRAMES, MAX_JUMP, MOVE_THRESHOLD, SEARCH_TIME_MS } from "./config.js";
+import { CENTER_TOLERANCE, LOST_FRAMES, MAX_JUMP, MOVE_THRESHOLD, SEARCH_TIME_MS, SMOOTHING } from "./config.js";
 import { centerOffset } from "./steering.js";
 
 let lastOffset = null;   // where our target was last seen (-0.5 to 0.5), null = not seen yet
 let lastSide = 0;        // which way it went: -1 = left, 1 = right, 0 = don't know
 let missedFrames = 0;
 let searchStart = 0;     // when we started turning to look for it, 0 = not searching
+let smoothed = null;     // running average of our target's box, null = new target
 
 // forget everything, call when a mission starts
 export function resetTracker() {
@@ -13,6 +14,7 @@ export function resetTracker() {
   lastSide = 0;
   missedFrames = 0;
   searchStart = 0;
+  smoothed = null;
 }
 
 // pick the target to follow this frame, or null if it's not in view
@@ -37,6 +39,7 @@ export function followTarget(things, frameWidth, robotTurning) {
   if (!target) {
     if (lastOffset !== null && missedFrames + 1 < LOST_FRAMES) return null;
     target = biggest(things);
+    smoothed = null;   // something new, start the average over
   }
 
   remember(centerOffset(target.bbox, frameWidth), robotTurning);
@@ -70,6 +73,12 @@ function biggest(things) {
 function area(thing) {
   const [, , w, h] = thing.bbox;
   return w * h;
+}
+
+// our target's box averaged over the last few frames, so one jumpy frame doesn't steer
+export function smoothBox(bbox) {
+  smoothed = smoothed ? smoothed.map((v, i) => v + SMOOTHING * (bbox[i] - v)) : bbox.slice();
+  return smoothed;
 }
 
 // what to do when our target isn't in view

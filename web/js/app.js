@@ -3,20 +3,20 @@
 // any other device (like a laptop) starts and stops missions through the cloud,
 // and the phone picks them up from the robot's "status" variable
 import {
-  SEND_INTERVAL_MS, GRAB_WAIT_MS, MISSION_SETTLE_MS,
-  MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE,
+  SEND_INTERVAL_MS, MISSION_SETTLE_MS, MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE,
+  GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS, BLOCKED_WAIT_MS,
 } from "./config.js";
 import { startCamera } from "./camera.js";
 import { loadModel, detectObjects, pick } from "./detector.js";
 import { chooseCommand } from "./steering.js";
-import { followTarget, lostCommand, resetTracker, searchSide } from "./tracker.js";
+import { followTarget, smoothBox, lostCommand, resetTracker, searchSide } from "./tracker.js";
 import { drawDetections } from "./overlay.js";
 import { setupPad } from "./pad.js";
 import { setupServoButtons } from "./servos.js";
 import { showPulse } from "./heart.js";
 import { startStatus } from "./status.js";
 import {
-  isMission, missionLabel, wantsPerson, closeEnough, cameraFor, drivesBackward, progressText,
+  isMission, missionLabel, wantsPerson, aimFor, cameraFor, drivesBackward, progressText,
 } from "./mission.js";
 import { hasToken, sendDrive, sendServo, sendMission } from "./particle.js";
 
@@ -48,6 +48,8 @@ let facingMode = "user";
 let mission = "idle";
 let missionChangedAt = 0;
 let grabbing = false;              // closing the gripper on the bottle, don't drive
+let linedUpFrames = 0;             // frames in a row the water has been lined up to grab
+let blockedAt = 0;                 // when the distance sensor last stopped a forward move
 
 // what we're doing now
 let currentCommand = "stop";
@@ -126,6 +128,7 @@ async function sendNow(cmd) {
     // 0 = the robot's distance sensor says something is in the way
     if (result === 0) {
       setLinkStatus(`blocked, something in front (#${sentCount})`, "error");
+      blockedAt = performance.now();
     } else {
       setLinkStatus(`sent ${cmd} (#${sentCount})`, "ok");
     }
@@ -180,6 +183,8 @@ function applyMission(next) {
   currentCommand = "stop";
   lastSentCommand = null;
   grabbing = false;
+  linedUpFrames = 0;
+  blockedAt = 0;
 
   // the eyes get the robot ready: open the gripper for the bottle, stop when done,
   // and switch to the camera facing the way this mission goes
@@ -193,15 +198,26 @@ function applyMission(next) {
 async function grabBottle() {
   if (grabbing) return;
   grabbing = true;
+  linedUpFrames = 0;
   setDetail("grabbing the water...");
   await send("stop");
+
+  // a last little push back so the water sits all the way between the arms
+  for (let i = 0; i < GRAB_NUDGES; i++) {
+    await send("back slow");
+    await wait(GRAB_NUDGE_MS);
+  }
   await moveGripper("close");
-  await new Promise((resolve) => setTimeout(resolve, GRAB_WAIT_MS));
+  await wait(GRAB_WAIT_MS);
   // still on the water mission (no one pressed stop meanwhile)
   if (mission === "water") {
     await startMission("deliver");
   }
   grabbing = false;
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 // looked everywhere and found nothing, end the mission
@@ -276,30 +292,40 @@ async function detectLoop(id) {
 
 // one step toward the target, returns the target (null if not in view)
 function driveToward(things) {
-  const turning = currentCommand === "left" || currentCommand === "right";
+  const turning = currentCommand.startsWith("left") || currentCommand.startsWith("right");
   const target = followTarget(things, video.videoWidth, turning);
 
-  // in view: steer toward it, otherwise go look where it went
-  const cmd = target
-    ? chooseCommand(target, video.videoWidth, video.videoHeight, closeEnough(mission))
+  // in view: steer toward it (off the averaged box), otherwise go look where it went
+  let cmd = target
+    ? chooseCommand(smoothBox(target.bbox), video.videoWidth, video.videoHeight, aimFor(mission))
     : lostCommand(currentCommand);
   if (cmd === null) {
     giveUp();
     return null;
   }
 
+  // the distance sensor just stopped it in front of the person: that's close enough
+  const blocked = performance.now() - blockedAt < BLOCKED_WAIT_MS;
+  if (target && blocked && cmd.startsWith("forward") && !drivesBackward(mission)) {
+    cmd = "stop";
+  }
+
   currentCommand = cmd;
   commandText.textContent = cmd;
   setDetail(progressText(mission, target, cmd, searchSide()));
 
-  // the bottle is between the gripper arms: grab it
-  if (mission === "water" && target && cmd === "stop") {
-    grabBottle();
-    return target;
+  // the water is lined up with the gripper for a few frames in a row: grab it
+  if (mission === "water") {
+    linedUpFrames = target && cmd === "stop" ? linedUpFrames + 1 : 0;
+    if (linedUpFrames >= GRAB_FRAMES) {
+      grabBottle();
+      return target;
+    }
   }
+
   // back camera: the target is behind the robot, so back up toward it
   // (left / right stay the same, turning left swings the back to the right side of the picture)
-  maybeSend(drivesBackward(mission) && cmd === "forward" ? "back" : cmd);
+  maybeSend(drivesBackward(mission) ? cmd.replace("forward", "back") : cmd);
   return target;
 }
 

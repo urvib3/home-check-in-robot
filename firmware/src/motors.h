@@ -10,11 +10,12 @@ void setupMotors();
 // each wheel: -255 to 255 (negative = reverse, 0 = stop)
 void setMotors(int leftSpeed, int rightSpeed);
 
-void driveForward();
-void driveReverse();
+// speed is 0-255
+void driveForward(int speed);
+void driveReverse(int speed);
 
 // turns spin in place, one wheel forward and one back
-void turnLeft();
-void turnRight();
+void turnLeft(int speed);
+void turnRight(int speed);
 
 void stopMotors();

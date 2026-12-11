@@ -36,6 +36,13 @@ const int RIGHT_DIRECTION = -1;
 const unsigned long MOVE_TIME = 600;
 const unsigned long TURN_TIME = 200;
 
+// slow moves ("back slow", "left slow") for lining up with the bottle or a person up close
+// slower and shorter so it doesn't overshoot (too slow and the wheels won't move at all)
+const int SLOW_DRIVE_SPEED = 160;
+const int SLOW_TURN_SPEED = 150;
+const unsigned long SLOW_MOVE_TIME = 300;
+const unsigned long SLOW_TURN_TIME = 100;
+
 // held arrow on the phone pad, renewed about every 0.5 s while held
 // still stops on its own if the phone stops sending
 const unsigned long HOLD_TIME = 1000;

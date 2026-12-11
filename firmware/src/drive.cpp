@@ -30,6 +30,16 @@ int driveCommand(String cmd) {
         cmd = cmd.substring(0, cmd.length() - 5);
     }
 
+    // the camera adds " slow" (ex: "back slow") when it's close, to line up without overshooting
+    bool slow = cmd.endsWith(" slow");
+    if (slow) {
+        cmd = cmd.substring(0, cmd.length() - 5);
+    }
+    int driveSpeed = slow ? SLOW_DRIVE_SPEED : DRIVE_SPEED;
+    int turnSpeed = slow ? SLOW_TURN_SPEED : TURN_SPEED;
+    unsigned long moveTime = slow ? SLOW_MOVE_TIME : MOVE_TIME;
+    unsigned long turnTime = slow ? SLOW_TURN_TIME : TURN_TIME;
+
     if (cmd == "stop") {
         stopDrive();
         return 1;
@@ -42,17 +52,17 @@ int driveCommand(String cmd) {
     }
 
     if (cmd == "forward") {
-        driveForward();
-        moveDuration = MOVE_TIME;
+        driveForward(driveSpeed);
+        moveDuration = moveTime;
     } else if (cmd == "back") {
-        driveReverse();
-        moveDuration = MOVE_TIME;
+        driveReverse(driveSpeed);
+        moveDuration = moveTime;
     } else if (cmd == "left") {
-        turnLeft();
-        moveDuration = TURN_TIME;
+        turnLeft(turnSpeed);
+        moveDuration = turnTime;
     } else if (cmd == "right") {
-        turnRight();
-        moveDuration = TURN_TIME;
+        turnRight(turnSpeed);
+        moveDuration = turnTime;
     } else {
         return -1;
     }

@@ -3,22 +3,52 @@
 // ignore people the model isn't sure about (0 to 1)
 export const MIN_SCORE = 0.5;
 
-// what counts as water, and bottles are harder for the model so accept less sure ones
-export const WATER_CLASSES = ["bottle", "cup"];
+// what counts as water: a bottle, a cup or a glass (the model sometimes calls a glass a "wine glass")
+// they're small and harder for the model, so accept less sure ones
+export const WATER_CLASSES = ["bottle", "cup", "wine glass"];
 export const WATER_MIN_SCORE = 0.35;
 
 // something counts as centered if its middle is within this much of the
 // center of the frame (0.15 = 15% of the frame width either way)
 export const CENTER_TOLERANCE = 0.15;
 
-// close enough to stop when the box is this tall compared to the frame
-// person: 60% of the frame height, bottle: close enough for the gripper to grab
-// (tune BOTTLE_CLOSE with the phone mounted on the robot)
-export const PERSON_CLOSE = 0.6;
+// person is close enough when their box is this wide compared to the frame (0.5 = half)
+// width, not height: from the floor a standing person fills the frame top to bottom
+// from a couple of meters away, but their legs only get wide when they're close (~0.5 m)
+// the distance sensor still stops it at 30 cm if the camera lets it get that close
+export const PERSON_CLOSE_WIDTH = 0.5;
+
+// water is close enough to grab when its box is this tall compared to the frame
+// (tune with the phone mounted on the robot)
 export const BOTTLE_CLOSE = 0.45;
+
+// where the middle of the gripper shows up in the back camera, same scale as the
+// center offset (-0.5 = left edge, 0 = middle, 0.5 = right edge), tune if the phone sits off center
+export const GRIPPER_CENTER = 0;
+
+// how centered the water has to be before grabbing (0.07 = 7% of the frame width either way)
+export const WATER_TOLERANCE = 0.07;
+
+// within this much of close enough (0.7 = 70% of the way), switch to slow, short moves
+// so it lines up without overshooting
+export const SLOW_ZONE = 0.7;
+
+// boxes jump around a bit from frame to frame, steer off a running average
+// (0.5 = each new frame counts for half)
+export const SMOOTHING = 0.5;
+
+// grab only after the water is lined up this many frames in a row (one good frame could be luck)
+export const GRAB_FRAMES = 3;
+
+// slow pushes back after lining up, so the bottle sits all the way between the arms
+export const GRAB_NUDGES = 1;
+export const GRAB_NUDGE_MS = 400;
 
 // wait for the gripper to close before going to find a person
 export const GRAB_WAIT_MS = 800;
+
+// the distance sensor stopped it in front of the person, count that as there for this long
+export const BLOCKED_WAIT_MS = 1500;
 
 // time between commands sent to the robot
 // cloud calls take about 0.5 s, so this gives move -> wait -> look again

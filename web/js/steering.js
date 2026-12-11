@@ -1,5 +1,5 @@
-// turns a detected target (person or bottle) into a drive command for the robot
-import { CENTER_TOLERANCE } from "./config.js";
+// turns a detected target (person or water) into a drive command for the robot
+import { CENTER_TOLERANCE, SLOW_ZONE } from "./config.js";
 
 // where a box is across the frame
 // -0.5 = far left edge, 0 = center, 0.5 = far right edge
@@ -9,16 +9,23 @@ export function centerOffset(bbox, frameWidth) {
 }
 
 // left / right until the target is centered, then forward until it's close
-// closeEnough = how tall the box is when we're there (0.6 = 60% of the frame height)
-export function chooseCommand(target, frameWidth, frameHeight, closeEnough) {
-  if (!target) {
-    return "stop";
-  }
-  const [, , , h] = target.bbox;
-  const offset = centerOffset(target.bbox, frameWidth);
+// aim = how to judge it (from mission.js):
+//   size: "width" or "height", close: that size when we're there (fraction of the frame)
+//   center: where it should end up across the frame, tolerance: how centered is centered
+// up close the moves get " slow" (ex: "left slow") so it lines up without overshooting
+export function chooseCommand(bbox, frameWidth, frameHeight, aim) {
+  const [, , w, h] = bbox;
+  const size = aim.size === "width" ? w / frameWidth : h / frameHeight;
+  const closeness = size / aim.close;   // 1 = there
+  const offset = centerOffset(bbox, frameWidth) - aim.center;
 
-  if (offset < -CENTER_TOLERANCE) return "left";
-  if (offset > CENTER_TOLERANCE) return "right";
-  if (h / frameHeight < closeEnough) return "forward";
+  // far away a loose center is fine, up close it has to be lined up exactly
+  const slow = closeness >= SLOW_ZONE;
+  const tolerance = slow ? aim.tolerance : Math.max(aim.tolerance, CENTER_TOLERANCE);
+  const speed = slow ? " slow" : "";
+
+  if (offset < -tolerance) return `left${speed}`;
+  if (offset > tolerance) return `right${speed}`;
+  if (closeness < 1) return `forward${speed}`;
   return "stop";
 }
