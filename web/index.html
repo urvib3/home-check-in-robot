@@ -25,8 +25,20 @@
     <section class="card missions">
       <h2>Missions</h2>
       <div class="mission-grid">
-        <button data-mission="person"><span class="icon">🧍</span>Go to person</button>
-        <button data-mission="water"><span class="icon">💧</span>Get water</button>
+        <!-- line icons drawn in the button's text color -->
+        <button data-mission="person">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="7" r="3.5"/>
+            <path d="M5 21v-1.5A5.5 5.5 0 0 1 10.5 14h3a5.5 5.5 0 0 1 5.5 5.5V21"/>
+          </svg>
+          Go to person
+        </button>
+        <button data-mission="water">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3c3.5 4.2 6 7.6 6 10.8A6 6 0 0 1 6 13.8C6 10.6 8.5 7.2 12 3z"/>
+          </svg>
+          Get water
+        </button>
       </div>
       <button id="stop-btn" class="stop">Stop</button>
       <p class="mission-now">
@@ -39,7 +51,9 @@
     <section id="heart" class="card heart">
       <h2>Heart rate</h2>
       <div class="bpm-row">
-        <span class="heart-icon">♥</span>
+        <svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/>
+        </svg>
         <span id="bpm" class="bpm">—</span>
         <span class="unit">BPM</span>
       </div>

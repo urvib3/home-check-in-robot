@@ -164,7 +164,16 @@ button.primary { background: var(--accent); color: #fff; padding: 12px 22px; }
   font-size: 1.05rem;
   border: 2px solid transparent;
 }
-.mission-grid .icon { font-size: 2rem; line-height: 1; }
+.mission-grid .icon {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mission-grid button.active .icon { stroke: var(--accent); }
 .mission-grid button.active {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, var(--card));
@@ -189,9 +198,11 @@ button.primary { background: var(--accent); color: #fff; padding: 12px 22px; }
   gap: 10px;
 }
 .heart-icon {
-  font-size: 2rem;
+  width: 30px;
+  height: 30px;
+  align-self: center;
+  fill: currentColor;
   color: var(--muted);
-  display: inline-block;
 }
 .bpm {
   font-size: 3.6rem;
