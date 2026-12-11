@@ -1,0 +1,13 @@
+{
+  "event": "dashboard",
+  "url": "https://groker.initialstate.com/api/events",
+  "requestType": "POST",
+  "headers": {
+    "Content-Type": "application/json",
+    "Accept-Version": "~0",
+    "X-IS-AccessKey": "PUT_YOUR_ACCESS_KEY_HERE",
+    "X-IS-BucketKey": "PUT_YOUR_BUCKET_KEY_HERE"
+  },
+  "body": "{{{PARTICLE_EVENT_VALUE}}}",
+  "noDefaults": true
+}

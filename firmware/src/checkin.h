@@ -5,7 +5,7 @@
 // heart rate check-in: ties the pulse sensor to the speaker and the cloud
 // once the reading is steady plays a couple of notes at the heart's tempo:
 // going up if it's in range, clashing and going down if it's out of range
-// publishes "heart_rate" (and "alert" if out of range) once per reading
+// sends heart_rate (and an alert if out of range) to the dashboard once per reading
 
 // call every loop, after updatePulse()
 void updateCheckin();

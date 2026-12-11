@@ -2,6 +2,7 @@
 #include "config.h"
 #include "pulse.h"
 #include "speaker.h"
+#include "dashboard.h"
 
 // true after the tune played for this reading, resets when the finger comes off
 bool readingDone = false;
@@ -35,16 +36,16 @@ void updateCheckin() {
         return;
     }
 
-    // steady reading: play the tune and send it to the cloud, once
+    // steady reading: play the tune and send it to the dashboard, once
     if (!readingDone && pulseStable()) {
         readingDone = true;
         int bpm = getBpm();
         lastSteadyBpm = bpm;
         playResult(bpm);
 
-        Particle.publish("heart_rate", String(bpm));
+        sendToDashboard("heart_rate", bpm);
         if (!heartRateOk(bpm)) {
-            Particle.publish("alert", "heart rate " + String(bpm));
+            sendToDashboard("alert", "heart rate " + String(bpm) + " is out of range");
         }
         Serial.println("heart rate: " + String(bpm));
     }

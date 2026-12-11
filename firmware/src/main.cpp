@@ -13,6 +13,7 @@ SerialLogHandler logHandler(LOG_LEVEL_WARN);
 #include "checkin.h"
 #include "mission.h"
 #include "status.h"
+#include "dashboard.h"
 
 /*
   home check-in robot (TAC 348 final project)
@@ -101,4 +102,7 @@ void loop() {
     updatePulse();
     updateCheckin();
     updateSpeaker();
+
+    // mission changes go to the dashboard
+    updateDashboard();
 }

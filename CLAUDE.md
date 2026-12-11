@@ -100,7 +100,7 @@ Blynk app (caregiver) -------------------------------------------> check in / dr
   - `checkin(String)`: starts a check-in.
   - `mission(String)`: "person", "water", "deliver" or "idle" (idle also stops the motors). Set from any device; the phone on the robot reads it and drives.
   - `servo(String cmd)`: "left open", "left close", "right open", "right close" for the gripper (two servos, one per arm, angles per arm in config.h). Buttons on the phone page call it. Both arms go to open at power on, and each servo's angle is re-sent every 500 ms so it holds. Motor PWM runs at 50 Hz (MOTOR_PWM_FREQUENCY) because it shares the servos' timer; any other frequency scrambles the servo signal.
-- Published events (Particle.publish): heart_rate, room_temp, room_humidity, checkin, medicine_opened, alert.
+- Published events (Particle.publish): one `dashboard` event with JSON data ({"heart_rate":72}, {"alert":"..."}, {"mission":"water"}), forwarded to Initial State by a product webhook (template in dashboard/, keys never committed).
 - Safety on the robot itself: the ultrasonic sensor overrides drive commands (stop if closer than about 15 cm), and the motors stop if no drive command arrives for about 1 second.
 - Medicine door logic: open at scheduled times after a check-in, on a valid RFID card tap, or on a remote command.
 - Heart-rate logic: average about 15 seconds of readings; alert outside a configurable range (default 50–110 BPM). The common PulseSensor library may not support the Photon 2, so beat detection (threshold crossing plus time between beats) may need to be written by hand.

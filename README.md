@@ -22,9 +22,10 @@ firmware/                Photon 2 code (open this folder in Particle Workbench)
   src/pulse.h/.cpp       pulse sensor: finds heartbeats, averages bpm, says when it's steady
   src/speaker.h/.cpp     beeps and short tunes in software (no pwm)
   src/checkin.h/.cpp     once the reading is steady: two notes up (good) or a clashing warning (bad),
-                         publishes heart_rate (and alert if outside 50-110 bpm)
+                         sends heart_rate (and an alert if outside 50-110 bpm) to the dashboard
   src/mission.h/.cpp     the mission the page picked: idle, person, water, deliver
   src/status.h/.cpp      "status" variable for the page: mission, distance and pulse in one read
+  src/dashboard.h/.cpp   "dashboard" events for initial state: heart_rate, alert, mission
   src/display.h/.cpp     OLED: shows the last phone command
 web/                     phone page (GitHub Pages)
   index.html, style.css, logo.svg
@@ -42,6 +43,7 @@ web/                     phone page (GitHub Pages)
   js/servos.js           open / close buttons for each gripper servo
   js/heart.js            heart rate card, green / yellow / red
   js/config.js           thresholds to tune
+dashboard/               particle webhook template that forwards "dashboard" events to initial state
 docs/                    proposal, Fritzing file, photos (later)
 ```
 
@@ -65,6 +67,13 @@ Nothing to type on the phone:
 - **Access token** goes in a repo secret once: `gh secret set PARTICLE_TOKEN` (paste a token from `particle token create`), then `gh workflow run pages.yml` to redeploy. The deploy writes it into `web/js/token.js`, which is empty in the repo.
 
 The token is never in the code, but it is readable on the public site, so if it leaks delete it at build.particle.io and set a new secret.
+
+### 4. Dashboard (Initial State)
+The robot publishes a `dashboard` event with JSON data, ex: `{"heart_rate":72}`, `{"alert":"heart rate 130 is out of range"}`, `{"mission":"water"}`. A Particle webhook forwards it to Initial State, where each key becomes its own tile.
+1. In Initial State, make a new stream bucket (ex: "Check-In Robot") and copy its **bucket key**, plus your **access key**.
+2. Copy `dashboard/initialstate-webhook.json` to `dashboard/initialstate-webhook.local.json` (git ignores it) and paste both keys in.
+3. The Photon is in product 45350, so the webhook goes on the product: `particle webhook create dashboard/initialstate-webhook.local.json --product 45350`.
+4. Get a steady heart rate or start a mission, and the tiles show up in the bucket.
 
 ## Using it
 Open the page on the **phone on the robot** and on a **laptop** (or a second phone).

@@ -7,3 +7,6 @@ firmware/target/
 secrets.*
 
 .DS_Store
+
+# filled-in webhook with the initial state keys
+dashboard/*.local.json
