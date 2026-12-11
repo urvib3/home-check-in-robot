@@ -2,7 +2,7 @@
 
 #include "Particle.h"
 
-// motors on the shadow chassis, controlled by short timed moves
+// the two motors on the tb6612 (A = left, B = right), driven in short timed moves
 
 // set up the motor driver pins and make sure the robot is stopped
 void setupDrive();
@@ -19,6 +19,3 @@ void updateDrive();
 
 // stop the motors now
 void stopDrive();
-
-// the move that is running now ("stop" if none)
-String getCurrentMove();

@@ -6,19 +6,16 @@ import {
   SEND_INTERVAL_MS, MISSION_SETTLE_MS, MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE,
   GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS, BLOCKED_WAIT_MS,
 } from "./config.js";
-import { startCamera } from "./camera.js";
-import { loadModel, detectObjects, pick } from "./detector.js";
-import { chooseCommand } from "./steering.js";
-import { followTarget, smoothBox, lostCommand, resetTracker, searchSide } from "./tracker.js";
-import { drawDetections } from "./overlay.js";
-import { setupPad } from "./pad.js";
-import { setupServoButtons } from "./servos.js";
+import { startCamera, loadModel, detectObjects, pick, drawDetections } from "./vision.js";
+import {
+  chooseCommand, followTarget, smoothBox, lostCommand, resetTracker, searchSide,
+} from "./steering.js";
+import { setupPad, setupServoButtons } from "./controls.js";
 import { showPulse } from "./heart.js";
-import { startStatus } from "./status.js";
 import {
   isMission, missionLabel, wantsPerson, aimFor, cameraFor, drivesBackward, progressText,
 } from "./mission.js";
-import { hasToken, sendDrive, sendServo, sendMission } from "./particle.js";
+import { hasToken, sendDrive, sendServo, sendMission, sendLed, startStatus } from "./particle.js";
 
 const video = document.getElementById("video");
 const overlay = document.getElementById("overlay");
@@ -50,6 +47,9 @@ let missionChangedAt = 0;
 let grabbing = false;              // closing the gripper on the bottle, don't drive
 let linedUpFrames = 0;             // frames in a row the water has been lined up to grab
 let blockedAt = 0;                 // when the distance sensor last stopped a forward move
+
+// what the robot's led is doing: "dim" (light blue), "flash" (looking) or "bright" (going to it)
+let ledState = "dim";
 
 // what we're doing now
 let currentCommand = "stop";
@@ -185,6 +185,8 @@ function applyMission(next) {
   grabbing = false;
   linedUpFrames = 0;
   blockedAt = 0;
+  // the robot sets its own led for a new mission: flashing while it looks, light blue when idle
+  ledState = next === "idle" ? "dim" : "flash";
 
   // the eyes get the robot ready: open the gripper for the bottle, stop when done,
   // and switch to the camera facing the way this mission goes
@@ -218,6 +220,16 @@ async function grabBottle() {
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// the robot's led, only sent when it changes
+function setLed(state) {
+  if (state === ledState) return;
+  ledState = state;
+  sendLed(state).catch(() => {
+    // try again next frame
+    ledState = null;
+  });
 }
 
 // looked everywhere and found nothing, end the mission
@@ -313,6 +325,15 @@ function driveToward(things) {
   currentCommand = cmd;
   commandText.textContent = cmd;
   setDetail(progressText(mission, target, cmd, searchSide()));
+
+  // led: bright while going to it, flashing while looking, light blue once it's there
+  // (water isn't done when it reaches the bottle, it still has to bring it over)
+  if (target) {
+    const there = cmd === "stop" && mission !== "water";
+    setLed(there ? "dim" : "bright");
+  } else if (searchSide()) {
+    setLed("flash");
+  }
 
   // the water is lined up with the gripper for a few frames in a row: grab it
   if (mission === "water") {

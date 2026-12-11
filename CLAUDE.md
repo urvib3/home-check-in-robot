@@ -61,21 +61,17 @@ From the Particle Photon 2 datasheet:
 
 | Part | Part pin | Photon 2 pin | Notes |
 |---|---|---|---|
-| Micro OLED + DHT20 | SDA / SCL | D0 / D1 | Shared I2C bus, 3.3 V |
-| RFID RC522 | SDA(SS) / SCK / MOSI / MISO / RST | D5 / D4 / D2 / D3 / 3.3 V | SPI1, 3.3 V only. RST tied high to free a pin |
 | Pulse sensor | Signal (purple) | A0 | Red to 3.3 V, black to GND (pulse.cpp, checkin.cpp) |
 | HC-SR04 | Trig / Echo | A1 / D10 | VCC from VUSB (5 V). Echo through a divider: 1 kΩ to D10, then 2 × 1 kΩ in series from D10 to GND. Forward stops under 30 cm (obstacle.cpp) |
 | Gripper left arm servo | Signal (white) | D15 (MO) | Red to VUSB, black to GND |
 | Gripper right arm servo | Signal (white) | D16 (MI) | Red to VUSB, black to GND |
 | TB6612FNG | AIN1 / AIN2 / PWMA / BIN1 / BIN2 / PWMB | D6 / D7 / A2 / D5 / D4 / A5 | Wired like the a9 BLE car (A = left, B = right). STBY and VCC from 3.3 V, VM from Li+. Left motor red → A02, black → A01; right motor red → B01, black → B02 (flipped because the motors face opposite ways) |
 | Speaker | + | D9 (RX) | Through a 330 Ω resistor (orange orange brown), − to GND. Tone made in software in speaker.cpp, not with PWM, to avoid the shared timer |
-| Medicine LED | Anode | D6 | 330 Ω to GND (active-high) |
-| Water LED | Cathode | D7 | Active-low: 3.3 V → 330 Ω → LED → D7. Write LOW to turn on (keeps D7 high at boot) |
-| Snack LED | Cathode | D8 (TX) | Active-low like the water LED (keeps TX high at boot) |
+| Status LED (blue leg of an RGB LED) | Blue leg | D1 | Through 100 Ω, common leg to GND (set LED_COMMON_ANODE if it goes to 3V3). D1 is the only free PWM pin, so dim vs bright works (led.cpp) |
 
 All grounds are common: Photon 2 GND, motor driver GND, servo GND, sensors.
 
-Conflict to fix: the motor wiring uses D4–D7, which this table also gives to RFID (SPI1) and the medicine/water LEDs. The motor PWM (A2, A5) shares the PWM timer with the servos (D15, D16), so it runs at 50 Hz once the servos start.
+All PWM pins share one timer: the motors (A2, A5), servos (D15, D16) and LED (D1) all run at 50 Hz (PWM_FREQUENCY in config.h). The OLED, RFID and DHT20 from the proposal are not on the robot.
 
 ## Power
 - The iPhone (USB-C) or a small USB power bank plugs into the Photon 2 USB port with a USB-C to micro-USB cable.
@@ -140,7 +136,7 @@ await fetch(`https://api.particle.io/v1/devices/${deviceId}/drive`, {
 firmware/        Photon 2 code (Particle Workbench or build.particle.io)
   src/main.cpp   setup/loop, cloud functions
   src/config.h   all pins and timing
-  src/<part>.h/.cpp   one module per part (motors, drive, display, ... add checkin, medicine, sensors, etc.)
+  src/<part>.h/.cpp   one module per part: cloud, drive, obstacle, servos, heart, speaker, led
 web/             phone vision and steering page (GitHub Pages)
   js/            one module per job (camera, detector, steering, particle, overlay, pad, app)
 docs/            proposal, Fritzing file, wiring photos, developer documentation

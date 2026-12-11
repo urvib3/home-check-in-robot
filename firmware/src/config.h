@@ -20,13 +20,13 @@ const int PIN_PWMB = A5;
 const int DRIVE_SPEED = 200;
 const int TURN_SPEED = 150;  // lower = slower, more exact turns
 
+// motors and the led run their pwm at the servo frequency (50 Hz)
+// all pwm pins share one timer, so a different frequency scrambles the servo signal
+// and the gripper arms jump to random angles while driving
+const int PWM_FREQUENCY = 50;
+
 // -1 if a wheel spins backward when driving forward
 // (or swap that motor's red and black wires)
-// motor pwm runs at the servo frequency (50 Hz)
-// all pwm pins share one timer, so a different motor frequency scrambles the servo signal
-// and the gripper arms jump to random angles while driving
-const int MOTOR_PWM_FREQUENCY = 50;
-
 const int LEFT_DIRECTION = -1;
 const int RIGHT_DIRECTION = -1;
 
@@ -107,6 +107,16 @@ const int HEART_RATE_HIGH = 110;
 // D9 isn't a pwm pin, so beeping can't change the servos' pwm timer
 const int PIN_SPEAKER = D9;
 
-// qwiic oled has reset hard-wired so pick any unused pin
-#define PIN_RESET 9
-#define DC_JUMPER 1
+// status led: blue leg of the rgb led through the 100 ohm resistor to D1, common leg to GND
+// D1 is the only pwm pin left (the others run the motors and servos), pwm = dim vs bright
+const int PIN_LED = D1;
+
+// true if the common leg goes to 3V3 instead of GND (common anode), then the pin pulls it on
+const bool LED_COMMON_ANODE = false;
+
+// brightness 0-255: light blue (the default) and bright blue (going to someone)
+const int LED_DIM = 30;
+const int LED_BRIGHT = 255;
+
+// on / off time while flashing (looking for someone)
+const unsigned long LED_FLASH_TIME = 250;

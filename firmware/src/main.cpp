@@ -4,87 +4,38 @@ SYSTEM_THREAD(ENABLED);
 SerialLogHandler logHandler(LOG_LEVEL_WARN);
 
 #include "config.h"
+#include "cloud.h"
 #include "drive.h"
-#include "display.h"
 #include "obstacle.h"
 #include "servos.h"
-#include "pulse.h"
+#include "heart.h"
 #include "speaker.h"
-#include "checkin.h"
-#include "mission.h"
-#include "status.h"
-#include "dashboard.h"
+#include "led.h"
 
 /*
   home check-in robot (TAC 348 final project)
 
-  milestone part: phone navigation
-  the iphone on the robot finds a person with its camera (web/index.html)
-  and calls the "drive" cloud function with forward, back, left, right or stop
+  the robot goes to a person, or finds water and brings it to them, and checks their heart rate
+  the iphone on the robot runs the page (web/index.html): its camera finds the person or the
+  water and sends short drive moves through the particle cloud (see cloud.h)
   every move only runs for a short time, so if the phone stops sending, the robot stops
-  the arrow pad on the same page sends "forward hold" etc while an arrow is held
+  any other device (like a laptop) can start a mission or drive by hand from the same page
 
   test without the phone: console.particle.io -> device -> functions -> drive -> "left"
-
-  missions: the page (laptop or phone) calls "mission" with person or water,
-  the phone on the robot reads it from the "status" variable and does the driving
 */
-
-// how many drive commands have come in (shown on the oled)
-int commandCount = 0;
-
-// cloud function "drive", called by the phone page
-// returns 1 if it worked, 0 if blocked by an obstacle, -1 for an unknown command
-int driveFunction(String cmd) {
-    int result = driveCommand(cmd);
-    if (result == 1) {
-        commandCount++;
-        // current move, so "left hold" shows as "left"
-        showCommand(getCurrentMove(), commandCount);
-    } else if (result == 0) {
-        showCommand("blocked", commandCount);
-    }
-    Serial.println("drive: " + cmd + " -> " + String(result));
-    return result;
-}
-
-// cloud function "servo", called by the gripper buttons on the phone page
-// "open" / "close" for both arms, "left open" etc for one, or "left 40" to go to an angle
-// returns 1 if it worked, -1 for an unknown command
-int servoFunction(String cmd) {
-    int result = servoCommand(cmd);
-    Serial.println("servo: " + cmd + " -> " + String(result));
-    return result;
-}
-
-// cloud function "mission", called by the buttons on the page (laptop or phone)
-// "person", "water", "deliver" or "idle", the phone on the robot reads it and drives
-// idle also stops the motors right away
-// returns 1 if it worked, -1 for an unknown mission
-int missionFunction(String cmd) {
-    int result = missionCommand(cmd);
-    if (result == 1 && getMission() == "idle") {
-        stopDrive();
-    }
-    Serial.println("mission: " + cmd + " -> " + String(result));
-    return result;
-}
 
 void setup() {
     Serial.begin(9600);
 
-    // register first so the function shows up as soon as we're connected
-    Particle.function("drive", driveFunction);
-    Particle.function("servo", servoFunction);
-    Particle.function("mission", missionFunction);
-    Particle.variable("status", statusJson);
+    // register first so the functions show up as soon as we're connected
+    setupCloud();
 
     setupObstacle();
     setupDrive();
     setupServos();
     setupPulse();
     setupSpeaker();
-    setupDisplay();
+    setupLed();
     Serial.println("Setup complete");
 }
 
@@ -98,11 +49,14 @@ void loop() {
     // keeps the gripper arms where they were told to go
     updateServos();
 
-    // heart rate check-in: read the pulse, tick on beats, play the result tune
+    // heart rate check-in: read the pulse, play the tune once it's steady
     updatePulse();
     updateCheckin();
     updateSpeaker();
 
+    // blinks the led while it's looking for someone
+    updateLed();
+
     // mission changes go to the dashboard
-    updateDashboard();
+    updateCloud();
 }

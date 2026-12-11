@@ -1,6 +1,7 @@
 // talks to the photon 2 through the particle cloud
 // device id is below, the token is built in when the site is deployed (token.js)
 import { BUILT_IN_TOKEN } from "./token.js";
+import { STATUS_POLL_MS } from "./config.js";
 
 // the robot's photon 2
 const DEVICE_ID = "0a10aced202194944a0afd10";
@@ -62,7 +63,34 @@ export function sendServo(cmd) {
   return callFunction("servo", cmd);
 }
 
+// status led: "dim" (light blue), "flash" (looking) or "bright" (going to it)
+export function sendLed(mode) {
+  return callFunction("led", mode);
+}
+
 // mission: "person", "water", "deliver" or "idle"
 export function sendMission(mission) {
   return callFunction("mission", mission);
+}
+
+// reads the robot's status every STATUS_POLL_MS while the page is on screen
+// onStatus(status) gets each reading, onError(error) runs when the robot can't be reached
+export function startStatus(onStatus, onError) {
+  // an offline robot can take a while to time out, don't pile up reads
+  let reading = false;
+
+  async function read() {
+    if (reading || document.visibilityState !== "visible") return;
+    reading = true;
+    try {
+      onStatus(await getStatus());
+    } catch (e) {
+      onError(e);
+    } finally {
+      reading = false;
+    }
+  }
+
+  read();
+  setInterval(read, STATUS_POLL_MS);
 }

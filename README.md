@@ -6,42 +6,35 @@ TAC 348 final project. A Photon 2 robot that drives to a person, checks their he
 
 ```
 iPhone (Safari)                         Particle Cloud              Photon 2
-camera -> COCO-SSD finds person -> POST /v1/devices/{id}/drive -> drive("left") -> motors + OLED
+camera -> COCO-SSD finds person -> POST /v1/devices/{id}/drive -> drive("left") -> motors
 ```
 
 ## Layout
 
 ```
 firmware/                Photon 2 code (open this folder in Particle Workbench)
-  src/main.cpp           setup, loop, "drive" / "servo" / "mission" cloud functions
-  src/config.h           pins and timing for the whole robot
-  src/motors.h/.cpp      motors: forward, reverse, turn, stop helpers
-  src/drive.h/.cpp       timed moves on top of motors, stop on their own
+  src/main.cpp           setup and loop
+  src/config.h           pins and settings for the whole robot
+  src/cloud.h/.cpp       everything the page and dashboard talk to: "drive", "servo", "mission",
+                         "led" functions, "status" variable, "dashboard" events
+  src/drive.h/.cpp       motors: short timed moves that stop on their own (" hold", " slow")
   src/obstacle.h/.cpp    hc-sr04 distance, blocks forward under 30 cm
-  src/servos.h/.cpp      gripper (2 servos), "servo" cloud function: open / close each arm
-  src/pulse.h/.cpp       pulse sensor: finds heartbeats, averages bpm, says when it's steady
+  src/servos.h/.cpp      gripper (2 servos): open / close each arm, holds its angle
+  src/heart.h/.cpp       pulse sensor: finds heartbeats, averages bpm, and once it's steady
+                         plays two notes up (good) or a clashing warning (bad) and sends it
+                         to the dashboard (alert if outside 50-110 bpm)
   src/speaker.h/.cpp     beeps and short tunes in software (no pwm)
-  src/checkin.h/.cpp     once the reading is steady: two notes up (good) or a clashing warning (bad),
-                         sends heart_rate (and an alert if outside 50-110 bpm) to the dashboard
-  src/mission.h/.cpp     the mission the page picked: idle, person, water, deliver
-  src/status.h/.cpp      "status" variable for the page: mission, distance and pulse in one read
-  src/dashboard.h/.cpp   "dashboard" events for initial state: heart_rate, alert, mission
-  src/display.h/.cpp     OLED: shows the last phone command
+  src/led.h/.cpp         status led: light blue, flashing while looking, bright while going
 web/                     phone page (GitHub Pages)
   index.html, style.css, logo.svg
-  js/app.js              ties it together: missions, camera -> detect -> steer -> send
-  js/mission.js          what each mission looks for and when it's there
-  js/status.js           reads the "status" variable every 1.5 s (online, mission, heart rate)
-  js/camera.js           phone camera
-  js/detector.js         COCO-SSD detection (people, bottles, cups)
-  js/steering.js         target position -> drive command
-  js/tracker.js          follows the same target, searches the way it went
-  js/particle.js         Particle Cloud calls (device ID + built-in token)
-  js/token.js            token, filled in at deploy from the PARTICLE_TOKEN secret
-  js/overlay.js          draws the boxes over the video
-  js/pad.js              arrow pad: hold an arrow to keep driving
-  js/servos.js           open / close buttons for each gripper servo
+  js/app.js              ties it together: missions, camera -> detect -> steer -> send, led
+  js/vision.js           phone camera, COCO-SSD detection (people, bottles, cups), boxes on the video
+  js/steering.js         target -> drive command, follows the same target, searches the way it went
+  js/mission.js          what each mission looks for, which camera, when it's there
+  js/controls.js         arrow pad (hold to keep driving) and gripper buttons
   js/heart.js            heart rate card, green / yellow / red
+  js/particle.js         Particle Cloud calls and the status poll (device ID + built-in token)
+  js/token.js            token, filled in at deploy from the PARTICLE_TOKEN secret
   js/config.js           thresholds to tune
 dashboard/               particle webhook template that forwards "dashboard" events to initial state
 docs/                    proposal, Fritzing file, photos (later)
@@ -51,7 +44,7 @@ docs/                    proposal, Fritzing file, photos (later)
 
 ### 1. Firmware
 1. Open `firmware/` in Particle Workbench, target **P2**, compile and flash. Or from a terminal: `particle flash <device-name> firmware`.
-2. Test without the phone: console.particle.io → your device → **Functions** → `drive` → type `left` → Call. It should return `1`, and the OLED should show `left`.
+2. Test without the phone: console.particle.io → your device → **Functions** → `drive` → type `left` → Call. It should return `1` and the robot turns left briefly.
 
 ### 2. Phone page
 Safari only allows the camera on **https**, so host the page on GitHub Pages:
@@ -86,8 +79,9 @@ Open the page on the **phone on the robot** and on a **laptop** (or a second pho
 3. **Drive** arrows: tap for a short move, hold to keep going, let go to stop. Pressing an arrow ends any mission.
 4. **Gripper**: open / close both arms.
 5. **Heart rate**: green in range (50-110), yellow within 10 of it, red past that.
-6. **Camera flip**: the button in the corner of the video switches front / back by hand.
-7. **Debug** (closed by default): last command, what the camera sees, distance sensor, raw pulse sensor reading, and per-arm servo buttons and angles.
+6. **Status LED** (blue leg of the RGB LED through 100 Ω to D1, common leg to GND): light blue normally, flashing while it looks for a person or water, bright blue while it goes to them, light blue again once it's there.
+7. **Camera flip**: the button in the corner of the video switches front / back by hand.
+8. **Debug** (closed by default): last command, what the camera sees, distance sensor, raw pulse sensor reading, and per-arm servo buttons and angles.
 
 Steering: left/right until the target is near the middle, then forward. A person counts as close when their box is half the frame **wide** (height doesn't work: from the floor a standing person fills the frame top to bottom from a couple of meters away); the distance sensor stopping it at 30 cm also counts as there. Water (bottle, cup or glass) counts as close when its box is 45% of the frame tall and lined up with the gripper (within 7%). Near the target it switches to slow, short moves ("back slow"), waits for 3 lined-up frames in a row, gives one slow push back, then closes the gripper. If it can't find what it's looking for in 10 s, the mission ends. Detection is COCO-SSD mobilenet_v2. Tune it all in `web/js/config.js`.
 
