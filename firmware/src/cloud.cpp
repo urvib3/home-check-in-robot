@@ -2,7 +2,6 @@
 #include "drive.h"
 #include "servos.h"
 #include "led.h"
-#include "obstacle.h"
 #include "heart.h"
 
 // based on
@@ -60,10 +59,9 @@ int missionFunction(String cmd) {
 
 // ---------- status variable ----------
 
-// dist = distance sensor in cm (-1 = no reading), pulse = pulseJson()
+// pulse = pulseJson()
 String statusJson() {
-    return "{\"mission\":\"" + mission + "\",\"dist\":" + String(getDistance(), 1) +
-           ",\"pulse\":" + pulseJson() + "}";
+    return "{\"mission\":\"" + mission + "\",\"pulse\":" + pulseJson() + "}";
 }
 
 

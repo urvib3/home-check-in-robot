@@ -15,7 +15,6 @@ export const CENTER_TOLERANCE = 0.15;
 // person is close enough when their box is this wide compared to the frame (0.5 = half)
 // width, not height: from the floor a standing person fills the frame top to bottom
 // from a couple of meters away, but their legs only get wide when they're close (~0.5 m)
-// the distance sensor still stops it at 30 cm if the camera lets it get that close
 export const PERSON_CLOSE_WIDTH = 0.5;
 
 // water is close enough to grab when its box is this tall compared to the frame
@@ -47,9 +46,6 @@ export const GRAB_NUDGE_MS = 400;
 // wait for the gripper to close before going to find a person
 export const GRAB_WAIT_MS = 800;
 
-// the distance sensor stopped it in front of the person, count that as there for this long
-export const BLOCKED_WAIT_MS = 1500;
-
 // time between commands sent to the robot
 // cloud calls take about 0.5 s, so this gives move -> wait -> look again
 export const SEND_INTERVAL_MS = 700;
@@ -59,7 +55,7 @@ export const SEND_INTERVAL_MS = 700;
 // and a renew is skipped while the last call is still going
 export const HOLD_RENEW_MS = 300;
 
-// how often the page reads the robot's status (mission, heart rate, distance)
+// how often the page reads the robot's status (mission, heart rate)
 export const STATUS_POLL_MS = 1500;
 
 // after a mission button, ignore the robot's old mission for this long

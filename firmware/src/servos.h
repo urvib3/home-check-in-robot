@@ -13,11 +13,6 @@ void setupServos();
 // call every loop, re-sends each servo's angle every SERVO_REFRESH
 void updateServos();
 
-void openLeft();
-void closeLeft();
-void openRight();
-void closeRight();
-
 // run a gripper command: "open" or "close" for both arms,
 // "left open", "left close", "right open", "right close" for one arm,
 // or "left 40" / "right 120" to go straight to an angle (0-180)

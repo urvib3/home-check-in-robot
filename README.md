@@ -18,7 +18,6 @@ firmware/                Photon 2 code (open this folder in Particle Workbench)
   src/cloud.h/.cpp       everything the page and dashboard talk to: "drive", "servo", "mission",
                          "led" functions, "status" variable, "dashboard" events
   src/drive.h/.cpp       motors: short timed moves that stop on their own (" hold", " slow")
-  src/obstacle.h/.cpp    hc-sr04 distance, blocks forward under 30 cm
   src/servos.h/.cpp      gripper (2 servos): open / close each arm, holds its angle
   src/heart.h/.cpp       pulse sensor: finds heartbeats, averages bpm, and once it's steady
                          plays two notes up (good) or a clashing warning (bad) and sends it
@@ -81,11 +80,11 @@ Open the page on the **phone on the robot** and on a **laptop** (or a second pho
 5. **Heart rate**: green in range (50-110), yellow within 10 of it, red past that.
 6. **Status LED** (blue leg of the RGB LED through 100 Ω to D1, common leg to GND): light blue normally, flashing while it looks for a person or water, bright blue while it goes to them, light blue again once it's there.
 7. **Camera flip**: the button in the corner of the video switches front / back by hand.
-8. **Debug** (closed by default): last command, what the camera sees, distance sensor, raw pulse sensor reading, and per-arm servo buttons and angles.
+8. **Debug** (closed by default): last command, what the camera sees, raw pulse sensor reading, and per-arm servo buttons and angles.
 
-Steering: left/right until the target is near the middle, then forward. A person counts as close when their box is half the frame **wide** (height doesn't work: from the floor a standing person fills the frame top to bottom from a couple of meters away); the distance sensor stopping it at 30 cm also counts as there. Water (bottle, cup or glass) counts as close when its box is 45% of the frame tall and lined up with the gripper (within 7%). Near the target it switches to slow, short moves ("back slow"), waits for 3 lined-up frames in a row, gives one slow push back, then closes the gripper. If it can't find what it's looking for in 10 s, the mission ends. Detection is COCO-SSD mobilenet_v2. Tune it all in `web/js/config.js`.
+Steering: left/right until the target is near the middle, then forward. A person counts as close when their box is half the frame **wide** (height doesn't work: from the floor a standing person fills the frame top to bottom from a couple of meters away). Water (bottle, cup or glass) counts as close when its box is 45% of the frame tall and lined up with the gripper (within 7%). Near the target it switches to slow, short moves ("back slow"), waits for 3 lined-up frames in a row, gives one slow push back, then closes the gripper. If it can't find what it's looking for in 10 s, the mission ends. Detection is COCO-SSD mobilenet_v2. Tune it all in `web/js/config.js`.
 
-Safety: every move only runs 600 ms (turns 200 ms, held arrows 1 s) on the robot, so if the phone loses connection the robot stops on its own. The ultrasonic sensor (A1 trig, D10 echo) stops forward driving when something is closer than 30 cm; turns and back still work so it can get out. Without the sensor plugged in, nothing is blocked.
+Safety: every move only runs 600 ms (turns 200 ms, held arrows 1 s) on the robot, so if the phone loses connection the robot stops on its own. There's no distance sensor, so the camera is the only thing that decides when to stop: keep the Stop button handy.
 
 ## Troubleshooting
 - **Console works but the phone doesn't:** the problem is on the page (missing PARTICLE_TOKEN secret, or the device is offline). The error shows under **Debug → Last command**.

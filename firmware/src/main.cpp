@@ -6,7 +6,6 @@ SerialLogHandler logHandler(LOG_LEVEL_WARN);
 #include "config.h"
 #include "cloud.h"
 #include "drive.h"
-#include "obstacle.h"
 #include "servos.h"
 #include "heart.h"
 #include "speaker.h"
@@ -30,7 +29,6 @@ void setup() {
     // register first so the functions show up as soon as we're connected
     setupCloud();
 
-    setupObstacle();
     setupDrive();
     setupServos();
     setupPulse();
@@ -40,9 +38,6 @@ void setup() {
 }
 
 void loop() {
-    // read the distance first so drive can stop for anything in the way
-    updateObstacle();
-
     // stops the motors when the current move runs out
     updateDrive();
 

@@ -33,7 +33,6 @@ Fallbacks: if the claw is unreliable, load the snack compartment by hand. If pho
 | Shadow Chassis, hobby gearmotors (pair), 65 mm wheels (pair) | 1 each | Course kit |
 | SparkFun TB6612FNG dual motor driver | 1 | Course kit |
 | Generic sub-micro servo | 2 | Course kit (claw, medicine door) |
-| HC-SR04 ultrasonic sensor | 1 | Course kit |
 | Pulse Sensor | 1 | Course kit |
 | DHT20 temperature/humidity sensor (I2C) | 1 | Course kit |
 | SparkFun Micro OLED (Qwiic, I2C) | 1 | Course kit |
@@ -62,7 +61,6 @@ From the Particle Photon 2 datasheet:
 | Part | Part pin | Photon 2 pin | Notes |
 |---|---|---|---|
 | Pulse sensor | Signal (purple) | A0 | Red to 3.3 V, black to GND (pulse.cpp, checkin.cpp) |
-| HC-SR04 | Trig / Echo | A1 / D10 | VCC from VUSB (5 V). Echo through a divider: 1 kΩ to D10, then 2 × 1 kΩ in series from D10 to GND. Forward stops under 30 cm (obstacle.cpp) |
 | Gripper left arm servo | Signal (white) | D15 (MO) | Red to VUSB, black to GND |
 | Gripper right arm servo | Signal (white) | D16 (MI) | Red to VUSB, black to GND |
 | TB6612FNG | AIN1 / AIN2 / PWMA / BIN1 / BIN2 / PWMB | D6 / D7 / A2 / D5 / D4 / A5 | Wired like the a9 BLE car (A = left, B = right). STBY and VCC from 3.3 V, VM from Li+. Left motor red → A02, black → A01; right motor red → B01, black → B02 (flipped because the motors face opposite ways) |
@@ -75,7 +73,7 @@ All PWM pins share one timer: the motors (A2, A5), servos (D15, D16) and LED (D1
 
 ## Power
 - The iPhone (USB-C) or a small USB power bank plugs into the Photon 2 USB port with a USB-C to micro-USB cable.
-- That powers the Photon 2, provides 5 V on VUSB for the HC-SR04 and servos, and charges the LiPo.
+- That powers the Photon 2, provides 5 V on VUSB for the servos, and charges the LiPo.
 - Motors run from Li+ (LiPo voltage) through the TB6612 VM pin.
 - Avoid moving a servo while the motors start, to prevent brownouts.
 - If the phone stops supplying power, switch to a power bank.
@@ -90,14 +88,14 @@ Blynk app (caregiver) -------------------------------------------> check in / dr
 ```
 
 ### Photon 2 firmware
-- Cloud variable `status` (JSON): mission, distance (cm) and pulse, read by the page every 1.5 s.
+- Cloud variable `status` (JSON): mission and pulse, read by the page every 1.5 s.
 - Cloud functions (Particle.function, each returns an int; -1 means failure):
   - `drive(String cmd)`: forward, back, left, right, stop. Each move runs for a short fixed time, then stops, unless renewed. The arrow pad sends "left hold" etc., which runs 1 s and is renewed while the arrow is held.
   - `checkin(String)`: starts a check-in.
   - `mission(String)`: "person", "water", "deliver" or "idle" (idle also stops the motors). Set from any device; the phone on the robot reads it and drives.
   - `servo(String cmd)`: "left open", "left close", "right open", "right close" for the gripper (two servos, one per arm, angles per arm in config.h). Buttons on the phone page call it. Both arms go to open at power on, and each servo's angle is re-sent every 500 ms so it holds. Motor PWM runs at 50 Hz (MOTOR_PWM_FREQUENCY) because it shares the servos' timer; any other frequency scrambles the servo signal.
 - Published events (Particle.publish): one `dashboard` event with JSON data ({"heart_rate":72}, {"alert":"..."}, {"mission":"water"}), forwarded to Initial State by a product webhook (template in dashboard/, keys never committed).
-- Safety on the robot itself: the ultrasonic sensor overrides drive commands (stop if closer than about 15 cm), and the motors stop if no drive command arrives for about 1 second.
+- Safety on the robot itself: every move stops on its own after 0.2–1 s unless renewed. There is no distance sensor (the HC-SR04 was dropped).
 - Medicine door logic: open at scheduled times after a check-in, on a valid RFID card tap, or on a remote command.
 - Heart-rate logic: average about 15 seconds of readings; alert outside a configurable range (default 50–110 BPM). The common PulseSensor library may not support the Photon 2, so beat detection (threshold crossing plus time between beats) may need to be written by hand.
 
@@ -136,20 +134,20 @@ await fetch(`https://api.particle.io/v1/devices/${deviceId}/drive`, {
 firmware/        Photon 2 code (Particle Workbench or build.particle.io)
   src/main.cpp   setup/loop, cloud functions
   src/config.h   all pins and timing
-  src/<part>.h/.cpp   one module per part: cloud, drive, obstacle, servos, heart, speaker, led
+  src/<part>.h/.cpp   one module per part: cloud, drive, servos, heart, speaker, led
 web/             phone vision and steering page (GitHub Pages)
   js/            one module per job (camera, detector, steering, particle, overlay, pad, app)
 docs/            proposal, Fritzing file, wiring photos, developer documentation
 ```
 
 ## Build order
-1. Drive and safety: motors, ultrasonic stop, drive function tested from console.particle.io.
+1. Drive and safety: motors, timed moves, drive function tested from console.particle.io.
 2. Check-in: pulse sensor, OLED, RFID, DHT20, events to Initial State.
 3. Compartments: medicine door servo, claw servo, LEDs.
 4. Integrate: full check-in flow, alerts, Blynk controls, Fritzing diagram.
 5. Phone navigation and polish: web page, reliability testing, videos and docs.
 
-Status: phone navigation page and the `drive` function (motors + OLED) are built for the milestone. Ultrasonic stop is next.
+Status: missions (go to person, get water), drive pad, gripper, heart rate, status LED and dashboard events are built. Pulse sensor still not detecting beats.
 
 ## Code style
 Match the student's other TAC 348 labs: short lowercase `//` comments above functions and groups of variables, `const` UPPER_CASE pins and timings (`PIN_` prefix for pins), `millis()` timing instead of `delay()`, no `/////` banner comments, `Serial.println("Setup complete")` at the end of setup.
@@ -157,7 +155,6 @@ Match the student's other TAC 348 labs: short lowercase `//` comments above func
 ## Testing tips
 - Test each Particle function from console.particle.io before using the phone page.
 - If the console works but the phone does not, the problem is the page (token, device ID or request format).
-- Check the HC-SR04 echo divider with a multimeter before connecting it to D10.
 
 ## Final deliverables (from the course page)
 Workbench project with firmware, screenshots of the dashboard and interface, technical walkthrough video, developer documentation for a future TAC 348 student, a 30–60 second highlight video, and a 10-minute in-person demo during the final exam slot.

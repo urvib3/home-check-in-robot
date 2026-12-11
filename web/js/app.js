@@ -4,7 +4,7 @@
 // and the phone picks them up from the robot's "status" variable
 import {
   SEND_INTERVAL_MS, MISSION_SETTLE_MS, MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE,
-  GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS, BLOCKED_WAIT_MS,
+  GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS,
 } from "./config.js";
 import { startCamera, loadModel, detectObjects, pick, drawDetections } from "./vision.js";
 import {
@@ -33,7 +33,6 @@ const stopBtn = document.getElementById("stop-btn");
 const linkStatus = document.getElementById("link-status");
 const seeingText = document.getElementById("seeing");
 const fpsText = document.getElementById("fps");
-const distanceText = document.getElementById("distance");
 
 let modelReady = false;
 let cameraOn = false;              // true = this device is the robot's eyes and drives missions
@@ -46,7 +45,6 @@ let mission = "idle";
 let missionChangedAt = 0;
 let grabbing = false;              // closing the gripper on the bottle, don't drive
 let linedUpFrames = 0;             // frames in a row the water has been lined up to grab
-let blockedAt = 0;                 // when the distance sensor last stopped a forward move
 
 // what the robot's led is doing: "dim" (light blue), "flash" (looking) or "bright" (going to it)
 let ledState = "dim";
@@ -121,17 +119,10 @@ async function sendNow(cmd) {
   sending = true;
   lastSendTime = performance.now();
   try {
-    const result = await sendDrive(cmd);
+    await sendDrive(cmd);
     lastSentCommand = cmd;
     sentCount++;
-
-    // 0 = the robot's distance sensor says something is in the way
-    if (result === 0) {
-      setLinkStatus(`blocked, something in front (#${sentCount})`, "error");
-      blockedAt = performance.now();
-    } else {
-      setLinkStatus(`sent ${cmd} (#${sentCount})`, "ok");
-    }
+    setLinkStatus(`sent ${cmd} (#${sentCount})`, "ok");
   } catch (e) {
     // send again next time instead of thinking it worked
     lastSentCommand = null;
@@ -184,7 +175,6 @@ function applyMission(next) {
   lastSentCommand = null;
   grabbing = false;
   linedUpFrames = 0;
-  blockedAt = 0;
   // the robot sets its own led for a new mission: flashing while it looks, light blue when idle
   ledState = next === "idle" ? "dim" : "flash";
 
@@ -251,12 +241,11 @@ stopBtn.addEventListener("click", () => {
 });
 
 
-// ---------- robot status: online, mission, heart rate, distance ----------
+// ---------- robot status: online, mission, heart rate ----------
 
 function onStatus(status) {
   setConnection("online", "online");
   showPulse(status.pulse);
-  distanceText.textContent = status.dist > 0 ? `${Math.round(status.dist)} cm` : "no reading";
 
   // the mission someone else started (a read right after our own button can be old)
   const settled = performance.now() - missionChangedAt > MISSION_SETTLE_MS;
@@ -308,18 +297,12 @@ function driveToward(things) {
   const target = followTarget(things, video.videoWidth, turning);
 
   // in view: steer toward it (off the averaged box), otherwise go look where it went
-  let cmd = target
+  const cmd = target
     ? chooseCommand(smoothBox(target.bbox), video.videoWidth, video.videoHeight, aimFor(mission))
     : lostCommand(currentCommand);
   if (cmd === null) {
     giveUp();
     return null;
-  }
-
-  // the distance sensor just stopped it in front of the person: that's close enough
-  const blocked = performance.now() - blockedAt < BLOCKED_WAIT_MS;
-  if (target && blocked && cmd.startsWith("forward") && !drivesBackward(mission)) {
-    cmd = "stop";
   }
 
   currentCommand = cmd;

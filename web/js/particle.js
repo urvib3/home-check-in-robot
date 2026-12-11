@@ -47,7 +47,7 @@ async function getVariable(name) {
 }
 
 // everything in one read, ex:
-// { mission: "idle", dist: 42.0, pulse: { bpm: 72, steady: true, ok: true, last: 72, ... } }
+// { mission: "idle", pulse: { bpm: 72, steady: true, ok: true, last: 72, ... } }
 export async function getStatus() {
   return JSON.parse(await getVariable("status"));
 }
