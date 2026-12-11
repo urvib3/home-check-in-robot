@@ -19,4 +19,16 @@
 // a particle webhook (dashboard/initialstate-webhook.json) forwards it to initial state
 // counts (saved so they survive a reboot) go out together whenever one changes:
 //   {"checkins":12,"visits":5,"water_delivered":3,"missions_failed":2,"find_rate":80}
-//   find_rate = % of finished miss
+//   find_rate = % of finished missions where it found the person / water
+
+// register the functions and the variable, call first in setup()
+void setupCloud();
+
+// call every loop, sends the mission to the dashboard whenever it changes
+void updateCloud();
+
+// send json to the dashboard, ex: sendToDashboard("{\"heart_rate\":72}")
+void sendToDashboard(String json);
+
+// one more steady heart rate reading
+void countCheckin();

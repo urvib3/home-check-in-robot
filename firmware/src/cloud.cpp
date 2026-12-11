@@ -103,4 +103,55 @@ String statusJson() {
 
 void sendToDashboard(String json) {
     Particle.publish("dashboard", json);
-    Seri
+    Serial.println("dashboard: " + json);
+}
+
+void countCheckin() {
+    counts.checkins++;
+    countsChanged = true;
+}
+
+// save the counts and send them all, with the % of missions that found their target
+void sendCounts() {
+    EEPROM.put(0, counts);
+
+    int found = counts.visits + counts.waterDelivered;
+    int finished = found + counts.missionsFailed;
+    int findRate = finished > 0 ? found * 100 / finished : 0;
+    sendToDashboard("{\"checkins\":" + String(counts.checkins) +
+                    ",\"visits\":" + String(counts.visits) +
+                    ",\"water_delivered\":" + String(counts.waterDelivered) +
+                    ",\"missions_failed\":" + String(counts.missionsFailed) +
+                    ",\"find_rate\":" + String(findRate) + "}");
+}
+
+
+void setupCloud() {
+    Particle.function("drive", driveFunction);
+    Particle.function("servo", servoFunction);
+    Particle.function("mission", missionFunction);
+    Particle.function("led", ledFunction);
+    Particle.function("report", reportFunction);
+    Particle.variable("status", statusJson);
+
+    // counts from before the last reboot, or start at zero
+    EEPROM.get(0, counts);
+    if (counts.magic != COUNTS_MAGIC) {
+        counts = {COUNTS_MAGIC, 0, 0, 0, 0};
+        EEPROM.put(0, counts);
+    }
+}
+
+void updateCloud() {
+    // missions and counts change in cloud functions, send them from loop() instead
+    if (mission != sentMission && Particle.connected()) {
+        sentMission = mission;
+        sendToDashboard("{\"mission\":\"" + sentMission + "\"}");
+    }
+
+    // a count changed (in a cloud function or a check-in), save and send them
+    if (countsChanged && Particle.connected()) {
+        countsChanged = false;
+        sendCounts();
+    }
+}

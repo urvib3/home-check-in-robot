@@ -89,4 +89,12 @@ const int PIN_SPEAKER = D9;
 // D1 is the only pwm pin left (the others run the motors and servos), pwm = dim vs bright
 const int PIN_LED = D1;
 
-// true if the common leg 
+// true if the common leg goes to 3V3 instead of GND (common anode), then the pin pulls it on
+const bool LED_COMMON_ANODE = false;
+
+// brightness 0-255: light blue (the default) and bright blue (going to someone)
+const int LED_DIM = 30;
+const int LED_BRIGHT = 255;
+
+// on / off time while flashing (looking for someone)
+const unsigned long LED_FLASH_TIME = 250;
