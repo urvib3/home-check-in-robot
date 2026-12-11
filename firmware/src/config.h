@@ -69,7 +69,7 @@ const int PULSE_MAX_BPM = 180;
 
 // the last PULSE_BEATS bpm readings all have to be within PULSE_TOLERANCE
 // of their average for the reading to count as steady (0.15 = 15%)
-const int PULSE_BEATS = 4;
+const int PULSE_BEATS = 2;
 const float PULSE_TOLERANCE = 0.15;
 
 // a reading stops if it isn't steady by then (ms), and uses the beats it got
