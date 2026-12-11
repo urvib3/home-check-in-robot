@@ -68,6 +68,9 @@ let wakeLock = null;
 // bumps every time the camera starts so an old loop knows to stop
 let loopId = 0;
 
+// true while the camera switches front <-> back, nothing drives off a half-switched camera
+let switching = false;
+
 
 // ---------- status text ----------
 
@@ -245,8 +248,14 @@ function onStatusError(e) {
 async function detectLoop(id) {
   if (!cameraOn || id !== loopId) return;
 
-  if (modelReady && video.readyState >= 2) {
+  if (modelReady && video.readyState >= 2 && !switching) {
     const objects = await detectObjects(video);
+
+    // the camera switched while the model was looking, this frame is from the old one
+    if (switching || id !== loopId || video.videoWidth === 0) {
+      requestAnimationFrame(() => detectLoop(id));
+      return;
+    }
     const people = pick(objects, ["person"], MIN_SCORE);
     const water = pick(objects, WATER_CLASSES, WATER_MIN_SCORE);
     seeingText.textContent = `${people.length} people, ${water.length} water`;
@@ -331,8 +340,10 @@ async function turnOnCamera() {
 async function useCamera(facing) {
   if (facing === facingMode) return;
   facingMode = facing;
-  resetTracker();
+  switching = true;
   if (cameraOn) await turnOnCamera();
+  resetTracker();
+  switching = false;
 }
 
 // starts with the camera the mission needs (front if there's no mission)
