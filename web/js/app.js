@@ -4,7 +4,7 @@
 // and the phone picks them up from the robot's "status" variable
 import {
   SEND_INTERVAL_MS, MISSION_SETTLE_MS, MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE,
-  GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS, GRAB_IF_LOST, BOTTLE_CLOSE,
+  GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS, GRAB_IF_LOST, GRAB_BOTTOM, BOTTLE_CLOSE,
 } from "./config.js";
 import { startCamera, loadModel, detectObjects, pick, drawDetections } from "./vision.js";
 import {
@@ -222,14 +222,14 @@ async function grabBottle() {
   grabbing = true;
   linedUpFrames = 0;
   setDetail("grabbing the water...");
-  await send("stop");
+  // close and stop at the same time, waiting for one then the other is too late
+  await Promise.all([send("stop"), moveGripper("close")]);
 
   // a last little push back so the water sits all the way between the arms
   for (let i = 0; i < GRAB_NUDGES; i++) {
     await send("back slow");
     await wait(GRAB_NUDGE_MS);
   }
-  await moveGripper("close");
   await wait(GRAB_WAIT_MS);
   // still on the water mission (no one pressed stop meanwhile)
   if (mission === "water") {
@@ -378,10 +378,13 @@ function driveToward(things) {
 
   // the water is lined up with the gripper for a few frames in a row: grab it
   if (mission === "water") {
-    linedUpFrames = target && cmd === "stop" ? linedUpFrames + 1 : 0;
-    // lined up, or it was nearly there and dropped out of view (too close for the camera)
+    // grab as soon as it's close: tall enough, or touching the bottom of the picture
+    // (centering doesn't matter by then, the arms are wide), or it was nearly there
+    // and dropped out of view (too close for the camera)
     const underCamera = !target && waterCloseness >= GRAB_IF_LOST;
     if (box) waterCloseness = box[3] / video.videoHeight / BOTTLE_CLOSE;
+    const atBottom = box && box[1] + box[3] >= video.videoHeight * GRAB_BOTTOM;
+    linedUpFrames = box && (waterCloseness >= 1 || atBottom) ? linedUpFrames + 1 : 0;
     if (linedUpFrames >= GRAB_FRAMES || underCamera) {
       grabBottle();
       return target;

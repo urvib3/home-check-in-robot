@@ -16,8 +16,9 @@ void setMotors(int leftSpeed, int rightSpeed) {
     setMotor(PIN_BIN1, PIN_BIN2, PIN_PWMB, rightSpeed * RIGHT_DIRECTION);
 }
 
-void driveForward(int speed) { setMotors(speed, speed); }
-void driveReverse(int speed) { setMotors(-speed, -speed); }
+// straight moves add the trim so a weaker motor keeps up
+void driveForward(int speed) { setMotors(min(speed + LEFT_TRIM, 255), min(speed + RIGHT_TRIM, 255)); }
+void driveReverse(int speed) { setMotors(-min(speed + LEFT_TRIM, 255), -min(speed + RIGHT_TRIM, 255)); }
 void turnLeft(int speed) { setMotors(-speed, speed); }
 void turnRight(int speed) { setMotors(speed, -speed); }
 void stopMotors() { setMotors(0, 0); }
