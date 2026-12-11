@@ -391,8 +391,15 @@ function driveToward(things) {
   if (target) {
     const there = cmd === "stop" && mission !== "water";
     setLed(there ? "dim" : "bright");
-    // made it to the person: a visit, or the water delivered
-    if (there) report(mission === "deliver" ? "delivered" : "arrived");
+    // made it to the person: count it on the dashboard (a visit, or the water delivered)
+    // and end the mission, no more looking
+    if (there) {
+      report(mission === "deliver" ? "delivered" : "arrived");
+      const done = mission === "deliver" ? "here's your water!" : "here with you";
+      startMission("idle");
+      setDetail(done);
+      return target;
+    }
   } else if (searchSide()) {
     setLed("flash");
   }

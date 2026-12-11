@@ -127,34 +127,56 @@ void playResult(int bpm) {
     }
 }
 
+// average of the beats collected so far, 0 if none
+int averageBpm() {
+    if (bpmCount == 0) {
+        return 0;
+    }
+    int total = 0;
+    for (int i = 0; i < bpmCount; i++) {
+        total += recentBpm[i];
+    }
+    return total / bpmCount;
+}
+
+// the reading is over: play the tune, keep it and send it to the dashboard
+// result = "done" (steady) or "rough" (time ran out, average of the beats it got)
+void finishReading(int bpm, String result) {
+    measuring = false;
+    measureResult = result;
+    lastSteadyBpm = bpm;
+    playResult(bpm);
+    sendToDashboard("{\"heart_rate\":" + String(bpm) + ",\"heart_status\":\"" + heartStatus(bpm) + "\"}");
+    if (!heartRateOk(bpm)) {
+        sendToDashboard("{\"alert\":\"heart rate " + String(bpm) + " is " + heartStatus(bpm) + "\"}");
+    }
+    countCheckin();
+    Serial.println("heart rate: " + String(bpm) + " (" + result + ")");
+}
+
 void updateCheckin() {
     if (!measuring) {
         return;
     }
 
-    // steady: play the tune, keep it and send it to the dashboard, the reading is over
     if (pulseStable()) {
-        measuring = false;
-        measureResult = "done";
-        int bpm = getBpm();
-        lastSteadyBpm = bpm;
-        playResult(bpm);
-        sendToDashboard("{\"heart_rate\":" + String(bpm) + ",\"heart_status\":\"" + heartStatus(bpm) + "\"}");
-        if (!heartRateOk(bpm)) {
-            sendToDashboard("{\"alert\":\"heart rate " + String(bpm) + " is " + heartStatus(bpm) + "\"}");
-        }
-        countCheckin();
-        Serial.println("heart rate: " + String(bpm));
+        finishReading(getBpm(), "done");
         return;
     }
 
-    // never got steady, give up
+    // time's up: use the beats it got, even if they weren't steady
+    // no beats at all: one low beep, nothing to show
     if (millis() - measureStartTime >= MEASURE_TIMEOUT) {
-        measuring = false;
-        measureResult = "timeout";
-        Note fail[] = {{NOTE_FS6, 300}};
-        playMelody(fail, 1);
-        Serial.println("heart rate: no steady reading");
+        int bpm = averageBpm();
+        if (bpm > 0) {
+            finishReading(bpm, "rough");
+        } else {
+            measuring = false;
+            measureResult = "timeout";
+            Note fail[] = {{NOTE_FS6, 300}};
+            playMelody(fail, 1);
+            Serial.println("heart rate: no beats");
+        }
     }
 }
 

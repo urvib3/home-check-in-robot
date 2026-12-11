@@ -15,13 +15,13 @@ export function centerOffset(bbox, frameWidth) {
 // off to one side: "left" / "right", centered: "forward" until it's close, then "stop"
 // aim = how to judge it (from mission.js):
 //   center: where it should end up across the frame, tolerance: how centered is centered
-//   size: "height" (box height) or "top" (box's top edge), close: that when we're there
+//   size: "width" (box width) or "top" (box's top edge), close: that when we're there
 export function chooseCommand(bbox, frameWidth, frameHeight, aim) {
-  const [, y, , h] = bbox;
+  const [, y, w] = bbox;
   const offset = centerOffset(bbox, frameWidth) - aim.center;
   if (offset < -aim.tolerance) return "left";
   if (offset > aim.tolerance) return "right";
-  const size = aim.size === "top" ? y / frameHeight : h / frameHeight;
+  const size = aim.size === "top" ? y / frameHeight : w / frameWidth;
   return size < aim.close ? "forward" : "stop";
 }
 

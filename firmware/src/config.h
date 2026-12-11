@@ -69,11 +69,11 @@ const int PULSE_MAX_BPM = 180;
 
 // the last PULSE_BEATS bpm readings all have to be within PULSE_TOLERANCE
 // of their average for the reading to count as steady (0.15 = 15%)
-const int PULSE_BEATS = 8;
+const int PULSE_BEATS = 4;
 const float PULSE_TOLERANCE = 0.15;
 
-// a reading gives up if it isn't steady by then (ms)
-const unsigned long MEASURE_TIMEOUT = 30000;
+// a reading stops if it isn't steady by then (ms), and uses the beats it got
+const unsigned long MEASURE_TIMEOUT = 15000;
 
 // healthy range, outside it the speaker plays the alarm and an "alert" event goes out
 const int HEART_RATE_LOW = 50;

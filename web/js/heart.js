@@ -35,8 +35,10 @@ export function showPulse(pulse) {
     statusText.textContent = `measuring: ${beats} of ${pulse.need} beats, keep your finger still`;
   } else if (pulse.result === "done") {
     statusText.textContent = `${heartWords(shown)}, you can lift your finger`;
+  } else if (pulse.result === "rough") {
+    statusText.textContent = `${heartWords(shown)} (rough, wasn't steady), you can lift your finger`;
   } else if (pulse.result === "timeout") {
-    statusText.textContent = "no steady reading, press Measure to try again";
+    statusText.textContent = "no beats found, press Measure to try again";
   } else if (shown > 0) {
     statusText.textContent = `last reading, ${heartWords(shown)}`;
   } else {
