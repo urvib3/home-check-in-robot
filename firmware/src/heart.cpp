@@ -87,6 +87,16 @@ bool heartRateOk(int bpm) {
     return bpm >= HEART_RATE_LOW && bpm <= HEART_RATE_HIGH;
 }
 
+// for the dashboard: "normal", "a little low/high" (within HEART_RATE_WARN), "too low/high"
+String heartStatus(int bpm) {
+    if (heartRateOk(bpm)) {
+        return "normal";
+    }
+    String side = bpm < HEART_RATE_LOW ? "low" : "high";
+    bool near = bpm >= HEART_RATE_LOW - HEART_RATE_WARN && bpm <= HEART_RATE_HIGH + HEART_RATE_WARN;
+    return (near ? "a little " : "too ") + side;
+}
+
 // a couple of notes at the heart's tempo (one note every half beat)
 void playResult(int bpm) {
     int note = constrain(60000 / bpm / 2, 150, 400);
@@ -116,10 +126,11 @@ void updateCheckin() {
         lastSteadyBpm = bpm;
         playResult(bpm);
 
-        sendToDashboard("heart_rate", bpm);
+        sendToDashboard("{\"heart_rate\":" + String(bpm) + ",\"heart_status\":\"" + heartStatus(bpm) + "\"}");
         if (!heartRateOk(bpm)) {
-            sendToDashboard("alert", "heart rate " + String(bpm) + " is out of range");
+            sendToDashboard("{\"alert\":\"heart rate " + String(bpm) + " is " + heartStatus(bpm) + "\"}");
         }
+        countCheckin();
         Serial.println("heart rate: " + String(bpm));
     }
 }

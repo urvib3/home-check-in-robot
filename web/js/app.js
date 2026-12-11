@@ -15,7 +15,9 @@ import { showPulse } from "./heart.js";
 import {
   isMission, missionLabel, wantsPerson, aimFor, cameraFor, drivesBackward, progressText,
 } from "./mission.js";
-import { hasToken, sendDrive, sendServo, sendMission, sendLed, startStatus } from "./particle.js";
+import {
+  hasToken, sendDrive, sendServo, sendMission, sendLed, sendReport, startStatus,
+} from "./particle.js";
 
 const video = document.getElementById("video");
 const overlay = document.getElementById("overlay");
@@ -48,6 +50,9 @@ let linedUpFrames = 0;             // frames in a row the water has been lined u
 
 // what the robot's led is doing: "dim" (light blue), "flash" (looking) or "bright" (going to it)
 let ledState = "dim";
+
+// true once this mission's result went to the dashboard, so it's only counted once
+let reported = false;
 
 // what we're doing now
 let currentCommand = "stop";
@@ -179,6 +184,7 @@ function applyMission(next) {
   linedUpFrames = 0;
   // the robot sets its own led for a new mission: flashing while it looks, light blue when idle
   ledState = next === "idle" ? "dim" : "flash";
+  reported = false;
 
   // the eyes get the robot ready: open the gripper for the bottle, stop when done,
   // and switch to the camera facing the way this mission goes
@@ -224,8 +230,16 @@ function setLed(state) {
   });
 }
 
+// count how the mission went on the dashboard, once per mission
+function report(what) {
+  if (reported) return;
+  reported = true;
+  sendReport(what).catch((e) => setLinkStatus(e.message, "error"));
+}
+
 // looked everywhere and found nothing, end the mission
 function giveUp() {
+  report("failed");
   const thing = wantsPerson(mission) ? "anyone" : "any water";
   startMission("idle");
   setDetail(`couldn't find ${thing}`);
@@ -316,6 +330,8 @@ function driveToward(things) {
   if (target) {
     const there = cmd === "stop" && mission !== "water";
     setLed(there ? "dim" : "bright");
+    // made it to the person: a visit, or the water delivered
+    if (there) report(mission === "deliver" ? "delivered" : "arrived");
   } else if (searchSide()) {
     setLed("flash");
   }

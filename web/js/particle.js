@@ -68,6 +68,11 @@ export function sendLed(mode) {
   return callFunction("led", mode);
 }
 
+// how a mission went, counted for the dashboard: "arrived", "delivered" or "failed"
+export function sendReport(what) {
+  return callFunction("report", what);
+}
+
 // mission: "person", "water", "deliver" or "idle"
 export function sendMission(mission) {
   return callFunction("mission", mission);

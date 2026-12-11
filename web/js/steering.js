@@ -15,7 +15,8 @@ export function centerOffset(bbox, frameWidth) {
 // aim = how to judge it (from mission.js):
 //   size: "width" or "height", close: that size when we're there (fraction of the frame)
 //   center: where it should end up across the frame, tolerance: how centered is centered
-// up close the moves get " slow" (ex: "left slow") so it lines up without overshooting
+// turns toward it are always small nudges ("left slow") so it doesn't swing past it
+// up close forward gets " slow" too so it lines up without overshooting
 export function chooseCommand(bbox, frameWidth, frameHeight, aim) {
   const [, , w, h] = bbox;
   const size = aim.size === "width" ? w / frameWidth : h / frameHeight;
@@ -25,11 +26,9 @@ export function chooseCommand(bbox, frameWidth, frameHeight, aim) {
   // far away a loose center is fine, up close it has to be lined up exactly
   const slow = closeness >= SLOW_ZONE;
   const tolerance = slow ? aim.tolerance : Math.max(aim.tolerance, CENTER_TOLERANCE);
-  const speed = slow ? " slow" : "";
-
-  if (offset < -tolerance) return `left${speed}`;
-  if (offset > tolerance) return `right${speed}`;
-  if (closeness < 1) return `forward${speed}`;
+  if (offset < -tolerance) return "left slow";
+  if (offset > tolerance) return "right slow";
+  if (closeness < 1) return slow ? "forward slow" : "forward";
   return "stop";
 }
 
@@ -119,12 +118,16 @@ export function smoothBox(bbox) {
 }
 
 // what to do when our target isn't in view
-// a few missed frames is probably just the model, keep doing the last thing
+// a few missed frames is probably just the model: keep going if it was going straight,
+// but don't keep turning (that spins it away from something it just saw)
 // after that turn toward where it went (right if we never saw it, to look around)
 // returns null once it has turned all the way around (SEARCH_TURNS) = give up
 export function lostCommand(lastCommand) {
   missedFrames++;
-  if (missedFrames < LOST_FRAMES) return lastCommand;
+  if (missedFrames < LOST_FRAMES) {
+    const turning = lastCommand.startsWith("left") || lastCommand.startsWith("right");
+    return turning ? "stop" : lastCommand;
+  }
 
   if (!searchStart) searchStart = performance.now();
   if (searchTurns >= SEARCH_TURNS) {

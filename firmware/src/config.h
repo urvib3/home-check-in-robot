@@ -57,9 +57,9 @@ const int PIN_RIGHT_SERVO = D16;
 const unsigned long SERVO_REFRESH = 500;
 
 // servo angles (0-180), each arm tuned on its own
-const int LEFT_OPEN_ANGLE = 150;
+const int LEFT_OPEN_ANGLE = 175;
 const int LEFT_CLOSED_ANGLE = 130;
-const int RIGHT_OPEN_ANGLE = 80;
+const int RIGHT_OPEN_ANGLE = 55;
 const int RIGHT_CLOSED_ANGLE = 120;
 
 // pulse sensor: purple signal wire here, red to 3V3, black to GND
@@ -78,6 +78,9 @@ const float PULSE_TOLERANCE = 0.15;
 const int HEART_RATE_LOW = 50;
 const int HEART_RATE_HIGH = 110;
 
+// within this much of the range is "a little low" / "a little high" on the dashboard
+const int HEART_RATE_WARN = 10;
+
 // speaker: + leg through a 330 ohm resistor to RX (D9), - leg to GND
 // D9 isn't a pwm pin, so beeping can't change the servos' pwm timer
 const int PIN_SPEAKER = D9;
@@ -86,12 +89,4 @@ const int PIN_SPEAKER = D9;
 // D1 is the only pwm pin left (the others run the motors and servos), pwm = dim vs bright
 const int PIN_LED = D1;
 
-// true if the common leg goes to 3V3 instead of GND (common anode), then the pin pulls it on
-const bool LED_COMMON_ANODE = false;
-
-// brightness 0-255: light blue (the default) and bright blue (going to someone)
-const int LED_DIM = 30;
-const int LED_BRIGHT = 255;
-
-// on / off time while flashing (looking for someone)
-const unsigned long LED_FLASH_TIME = 250;
+// true if the common leg 

@@ -16,6 +16,19 @@ String mission = "idle";
 // the mission we last sent to the dashboard, so each change goes out once
 String sentMission = "idle";
 
+// counts for the dashboard, saved in eeprom so they survive a reboot
+// magic marks that they were saved before (new eeprom is all 0xFF)
+const uint32_t COUNTS_MAGIC = 0xC0FFEE01;
+struct Counts {
+    uint32_t magic;
+    int checkins;
+    int visits;
+    int waterDelivered;
+    int missionsFailed;
+};
+Counts counts;
+bool countsChanged = false;
+
 
 // ---------- cloud functions ----------
 
@@ -29,6 +42,27 @@ int servoFunction(String cmd) {
     int result = servoCommand(cmd);
     Serial.println("servo: " + cmd + " -> " + String(result));
     return result;
+}
+
+// how a mission went, from the phone on the robot
+int reportFunction(String what) {
+    what.trim();
+    what.toLowerCase();
+    Serial.println("report: " + what);
+
+    if (what == "arrived") {
+        counts.visits++;
+    } else if (what == "delivered") {
+        counts.waterDelivered++;
+    } else if (what == "failed") {
+        counts.missionsFailed++;
+    } else if (what == "reset") {
+        counts.checkins = counts.visits = counts.waterDelivered = counts.missionsFailed = 0;
+    } else {
+        return -1;
+    }
+    countsChanged = true;
+    return 1;
 }
 
 int ledFunction(String mode) {
@@ -67,29 +101,6 @@ String statusJson() {
 
 // ---------- dashboard ----------
 
-void sendToDashboard(String key, int value) {
-    Particle.publish("dashboard", "{\"" + key + "\":" + String(value) + "}");
-    Serial.println("dashboard: " + key + " = " + String(value));
-}
-
-void sendToDashboard(String key, String value) {
-    Particle.publish("dashboard", "{\"" + key + "\":\"" + value + "\"}");
-    Serial.println("dashboard: " + key + " = " + value);
-}
-
-
-void setupCloud() {
-    Particle.function("drive", driveFunction);
-    Particle.function("servo", servoFunction);
-    Particle.function("mission", missionFunction);
-    Particle.function("led", ledFunction);
-    Particle.variable("status", statusJson);
-}
-
-void updateCloud() {
-    // missions are set in a cloud function, send them from loop() instead
-    if (mission != sentMission && Particle.connected()) {
-        sentMission = mission;
-        sendToDashboard("mission", sentMission);
-    }
-}
+void sendToDashboard(String json) {
+    Particle.publish("dashboard", json);
+    Seri
