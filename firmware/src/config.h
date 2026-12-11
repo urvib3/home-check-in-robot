@@ -21,7 +21,7 @@ const int DRIVE_SPEED = 200;
 
 // extra speed for one motor when going straight, if one is weaker and it curves
 // (curves left = left motor is weak, raise LEFT_TRIM; curves right = raise RIGHT_TRIM)
-const int LEFT_TRIM = 30;
+const int LEFT_TRIM = 0;
 const int RIGHT_TRIM = 0;
 const int TURN_SPEED = 140;  // lower = slower, more exact turns
 
