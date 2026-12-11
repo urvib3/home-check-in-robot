@@ -9,6 +9,7 @@ import {
 import { startCamera, loadModel, detectObjects, pick, drawDetections } from "./vision.js";
 import {
   chooseCommand, followTarget, smoothBox, lostCommand, resetTracker, searchSide, countSearchTurn,
+  centerOffset,
 } from "./steering.js";
 import { setupPad, setupServoButtons } from "./controls.js";
 import { showPulse } from "./heart.js";
@@ -22,6 +23,7 @@ import {
 const video = document.getElementById("video");
 const overlay = document.getElementById("overlay");
 const commandText = document.getElementById("command");
+const steerLog = document.getElementById("steer-log");
 const cameraOff = document.getElementById("camera-off");
 const cameraBtn = document.getElementById("camera-btn");
 const flipBtn = document.getElementById("flip-btn");
@@ -230,6 +232,22 @@ function setLed(state) {
   });
 }
 
+// debug: the last few decisions and why, ex: "left slow (at -0.31, 42% wide)"
+// at = where it is across the frame, -0.5 left edge, 0 center, 0.5 right edge
+const steerHistory = [];
+function logSteering(box, cmd) {
+  let why = "not in view";
+  if (box) {
+    const at = centerOffset(box, video.videoWidth).toFixed(2);
+    const wide = Math.round((box[2] / video.videoWidth) * 100);
+    const tall = Math.round((box[3] / video.videoHeight) * 100);
+    why = `at ${at}, ${wide}% wide, ${tall}% tall`;
+  }
+  steerHistory.unshift(`${cmd} (${why})`);
+  steerHistory.length = Math.min(steerHistory.length, 6);
+  steerLog.textContent = steerHistory.join("\n");
+}
+
 // count how the mission went on the dashboard, once per mission
 function report(what) {
   if (reported) return;
@@ -313,9 +331,11 @@ function driveToward(things) {
   const target = followTarget(things, video.videoWidth, turning);
 
   // in view: steer toward it (off the averaged box), otherwise go look where it went
-  const cmd = target
-    ? chooseCommand(smoothBox(target.bbox), video.videoWidth, video.videoHeight, aimFor(mission))
+  const box = target ? smoothBox(target.bbox) : null;
+  const cmd = box
+    ? chooseCommand(box, video.videoWidth, video.videoHeight, aimFor(mission))
     : lostCommand(currentCommand);
+  logSteering(box, cmd);
   if (cmd === null) {
     giveUp();
     return null;

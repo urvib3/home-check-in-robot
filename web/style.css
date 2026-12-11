@@ -355,3 +355,11 @@ button.primary { background: var(--accent); color: #fff; padding: 12px 22px; }
   background: var(--soft);
   color: var(--text);
 }
+
+/* debug: the last few steering decisions */
+.steer-log {
+  margin: 0;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  opacity: 0.8;
+}

@@ -111,10 +111,12 @@ function area(thing) {
   return w * h;
 }
 
-// our target's box averaged over the last few frames, so one jumpy frame doesn't steer
+// our target's box with its size averaged over the last few frames, so one jumpy frame
+// doesn't make it stop early; where it is across the frame is always this frame's,
+// an averaged spot lags behind after a turn and makes it turn too far
 export function smoothBox(bbox) {
   smoothed = smoothed ? smoothed.map((v, i) => v + SMOOTHING * (bbox[i] - v)) : bbox.slice();
-  return smoothed;
+  return [bbox[0], bbox[1], smoothed[2], smoothed[3]];
 }
 
 // what to do when our target isn't in view

@@ -17,8 +17,8 @@ const int PIN_BIN2 = D4;
 const int PIN_PWMB = A5;
 
 // speeds (0-255), need to be tuned
-const int DRIVE_SPEED = 200;
-const int TURN_SPEED = 150;  // lower = slower, more exact turns
+const int DRIVE_SPEED = 170;
+const int TURN_SPEED = 140;  // lower = slower, more exact turns
 
 // motors and the led run their pwm at the servo frequency (50 Hz)
 // all pwm pins share one timer, so a different frequency scrambles the servo signal
@@ -33,13 +33,13 @@ const int RIGHT_DIRECTION = -1;
 // how long one drive command runs before the motors stop on their own
 // the phone keeps sending commands, so a new one renews the move
 // short turns so the phone can look again before turning more (stop-and-look)
-const unsigned long MOVE_TIME = 600;
+const unsigned long MOVE_TIME = 500;
 const unsigned long TURN_TIME = 200;
 
 // slow moves ("back slow", "left slow") for lining up with the bottle or a person up close
 // slower and shorter so it doesn't overshoot (too slow and the wheels won't move at all)
-const int SLOW_DRIVE_SPEED = 160;
-const int SLOW_TURN_SPEED = 150;
+const int SLOW_DRIVE_SPEED = 140;
+const int SLOW_TURN_SPEED = 140;
 const unsigned long SLOW_MOVE_TIME = 300;
 const unsigned long SLOW_TURN_TIME = 100;
 
