@@ -1,7 +1,7 @@
 // turns a detected target (person or water) into a drive command for the robot,
 // follows the same target from frame to frame, and goes looking when it's out of view
 import {
-  CENTER_TOLERANCE, SLOW_ZONE, LOST_FRAMES, MAX_JUMP, MOVE_THRESHOLD, SEARCH_TIME_MS, SMOOTHING,
+  CENTER_TOLERANCE, SLOW_ZONE, LOST_FRAMES, MAX_JUMP, MOVE_THRESHOLD, SEARCH_TURNS, SMOOTHING,
 } from "./config.js";
 
 // where a box is across the frame
@@ -40,6 +40,7 @@ let lastOffset = null;   // where our target was last seen (-0.5 to 0.5), null =
 let lastSide = 0;        // which way it went: -1 = left, 1 = right, 0 = don't know
 let missedFrames = 0;
 let searchStart = 0;     // when we started turning to look for it, 0 = not searching
+let searchTurns = 0;     // turns sent while looking, SEARCH_TURNS = one full spin
 let smoothed = null;     // running average of our target's box, null = new target
 
 // forget everything, call when a mission starts
@@ -48,6 +49,7 @@ export function resetTracker() {
   lastSide = 0;
   missedFrames = 0;
   searchStart = 0;
+  searchTurns = 0;
   smoothed = null;
 }
 
@@ -93,6 +95,7 @@ function remember(offset, robotTurning) {
   lastOffset = offset;
   missedFrames = 0;
   searchStart = 0;
+  searchTurns = 0;
 }
 
 // the closest one is probably the biggest box
@@ -118,17 +121,22 @@ export function smoothBox(bbox) {
 // what to do when our target isn't in view
 // a few missed frames is probably just the model, keep doing the last thing
 // after that turn toward where it went (right if we never saw it, to look around)
-// returns null after SEARCH_TIME_MS of looking = give up
+// returns null once it has turned all the way around (SEARCH_TURNS) = give up
 export function lostCommand(lastCommand) {
   missedFrames++;
   if (missedFrames < LOST_FRAMES) return lastCommand;
 
   if (!searchStart) searchStart = performance.now();
-  if (performance.now() - searchStart > SEARCH_TIME_MS) {
+  if (searchTurns >= SEARCH_TURNS) {
     resetTracker();
     return null;
   }
   return lastSide < 0 ? "left" : "right";
+}
+
+// call when a search turn was actually sent to the robot
+export function countSearchTurn() {
+  if (searchStart) searchTurns++;
 }
 
 // for the status text: "left" or "right" while searching, "" otherwise

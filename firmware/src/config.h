@@ -65,25 +65,14 @@ const int RIGHT_CLOSED_ANGLE = 120;
 // pulse sensor: purple signal wire here, red to 3V3, black to GND
 const int PIN_PULSE = A0;
 
-// time between pulse readings (10 ms = 100 readings a second)
-const unsigned long PULSE_SAMPLE_INTERVAL = 10;
-
-// the wave has to swing at least this much (out of 4095) to count as a finger on the sensor,
-// and less than the max (a loose or unplugged sensor swings all over the place)
-const int PULSE_MIN_AMPLITUDE = 100;
-const int PULSE_MAX_AMPLITUDE = 2500;
-
 // readings outside this can't be a real heart rate, it's noise
 const int PULSE_MIN_BPM = 40;
 const int PULSE_MAX_BPM = 180;
 
-// beats averaged into the bpm, all of them have to be within PULSE_TOLERANCE
-// of the average for the reading to count as steady (0.15 = 15%)
+// the last PULSE_BEATS bpm readings all have to be within PULSE_TOLERANCE
+// of their average for the reading to count as steady (0.15 = 15%)
 const int PULSE_BEATS = 8;
 const float PULSE_TOLERANCE = 0.15;
-
-// no beat for this long means the finger is off
-const unsigned long FINGER_TIMEOUT = 3000;
 
 // healthy range, outside it the speaker plays the alarm and an "alert" event goes out
 const int HEART_RATE_LOW = 50;

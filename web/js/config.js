@@ -73,8 +73,9 @@ export const MAX_JUMP = 0.25;
 // target counts as moving sideways if its middle moves more than this in one frame
 export const MOVE_THRESHOLD = 0.02;
 
-// how long to turn looking for the target before giving up on the mission
-export const SEARCH_TIME_MS = 10000;
+// looking for the target: short turns, one full spin, then give up on the mission
+// (each turn is TURN_TIME in the firmware, ~10 of them make a full circle, count yours and tune)
+export const SEARCH_TURNS = 10;
 
 // heart rate colors: green in range, yellow within HEART_WARN of it, red past that
 // (same range as HEART_RATE_LOW / HIGH in the firmware)

@@ -97,7 +97,7 @@ Blynk app (caregiver) -------------------------------------------> check in / dr
 - Published events (Particle.publish): one `dashboard` event with JSON data ({"heart_rate":72}, {"alert":"..."}, {"mission":"water"}), forwarded to Initial State by a product webhook (template in dashboard/, keys never committed).
 - Safety on the robot itself: every move stops on its own after 0.2–1 s unless renewed. There is no distance sensor (the HC-SR04 was dropped).
 - Medicine door logic: open at scheduled times after a check-in, on a valid RFID card tap, or on a remote command.
-- Heart-rate logic: average about 15 seconds of readings; alert outside a configurable range (default 50–110 BPM). The common PulseSensor library may not support the Photon 2, so beat detection (threshold crossing plus time between beats) may need to be written by hand.
+- Heart-rate logic: average about 15 seconds of readings; alert outside a configurable range (default 50–110 BPM). Beat detection uses the course's pulsesensoramped_p2 library (dependency in project.properties), the same way the course's smart watch starter does.
 
 ### Phone web page (web/)
 - Hosted on GitHub Pages (https is required for camera access in Safari).

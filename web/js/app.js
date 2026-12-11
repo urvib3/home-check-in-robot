@@ -8,7 +8,7 @@ import {
 } from "./config.js";
 import { startCamera, loadModel, detectObjects, pick, drawDetections } from "./vision.js";
 import {
-  chooseCommand, followTarget, smoothBox, lostCommand, resetTracker, searchSide,
+  chooseCommand, followTarget, smoothBox, lostCommand, resetTracker, searchSide, countSearchTurn,
 } from "./steering.js";
 import { setupPad, setupServoButtons } from "./controls.js";
 import { showPulse } from "./heart.js";
@@ -133,11 +133,13 @@ async function sendNow(cmd) {
 }
 
 // keep renewing moves every SEND_INTERVAL_MS, but only send "stop" once
+// returns true if it sent
 function maybeSend(cmd) {
-  if (sending) return;
-  if (cmd === "stop" && lastSentCommand === "stop") return;
-  if (performance.now() - lastSendTime < SEND_INTERVAL_MS) return;
+  if (sending) return false;
+  if (cmd === "stop" && lastSentCommand === "stop") return false;
+  if (performance.now() - lastSendTime < SEND_INTERVAL_MS) return false;
   send(cmd);
+  return true;
 }
 
 // no token built into the page, true = can't send
@@ -329,7 +331,12 @@ function driveToward(things) {
 
   // back camera: the target is behind the robot, so back up toward it
   // (left / right stay the same, turning left swings the back to the right side of the picture)
-  maybeSend(drivesBackward(mission) ? cmd.replace("forward", "back") : cmd);
+  const sent = maybeSend(drivesBackward(mission) ? cmd.replace("forward", "back") : cmd);
+
+  // count the turns while looking, one full spin and it gives up
+  if (sent && !target) {
+    countSearchTurn();
+  }
   return target;
 }
 
