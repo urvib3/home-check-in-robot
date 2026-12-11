@@ -35,10 +35,10 @@ export function stopCamera(video) {
 
 let model = null;
 
-// mobilenet_v2 is the most accurate coco-ssd model (lite_mobilenet_v2 is faster but misses
-// far away people and small things like cups), the robot only looks about once a second anyway
+// lite model is the fastest and smallest one, good enough for people and bottles on a phone
+// (mobilenet_v2 is more accurate but too big: it never finished loading on the page)
 export async function loadModel() {
-  model = await cocoSsd.load({ base: "mobilenet_v2" });
+  model = await cocoSsd.load({ base: "lite_mobilenet_v2" });
 }
 
 // everything the model sees, up to 20 things, down to 30% sure
