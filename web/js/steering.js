@@ -41,6 +41,7 @@ let missedFrames = 0;
 let searchStart = 0;     // when we started turning to look for it, 0 = not searching
 let searchTurns = 0;     // turns sent while looking, SEARCH_TURNS = one full spin
 let smoothed = null;     // running average of our target's box, null = new target
+let candidate = null;    // where a new target was seen last frame, it has to show up twice
 
 // forget everything, call when a mission starts
 export function resetTracker() {
@@ -50,6 +51,7 @@ export function resetTracker() {
   searchStart = 0;
   searchTurns = 0;
   smoothed = null;
+  candidate = null;
 }
 
 // pick the target to follow this frame, or null if it's not in view
@@ -73,9 +75,17 @@ export function followTarget(things, frameWidth, robotTurning) {
   }
   if (!target) {
     if (lastOffset !== null && missedFrames + 1 < LOST_FRAMES) return null;
-    target = biggest(things);
-    smoothed = null;   // something new, start the average over
+    // something new: only follow it once it's in about the same spot two frames in a row,
+    // one frame could be the model seeing a cup in something random
+    const fresh = biggest(things);
+    const at = centerOffset(fresh.bbox, frameWidth);
+    const seenBefore = candidate !== null && Math.abs(at - candidate) <= MAX_JUMP;
+    candidate = at;
+    if (!seenBefore) return null;
+    target = fresh;
+    smoothed = null;   // start the average over
   }
+  candidate = null;
 
   remember(centerOffset(target.bbox, frameWidth), robotTurning);
   return target;

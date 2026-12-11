@@ -6,7 +6,7 @@ export const MIN_SCORE = 0.5;
 // what counts as water: a bottle, a cup or a glass (the model sometimes calls a glass a "wine glass")
 // they're small and harder for the model, so accept less sure ones
 export const WATER_CLASSES = ["bottle", "cup", "wine glass"];
-export const WATER_MIN_SCORE = 0.35;
+export const WATER_MIN_SCORE = 0.45;
 
 // something counts as centered if its middle is within this much of the
 // center of the frame (0.2 = 20% of the frame width either way)
@@ -19,7 +19,7 @@ export const PERSON_CLOSE_WIDTH = 0.5;
 
 // water is close enough to grab when its box is this tall compared to the frame
 // (tune with the phone mounted on the robot)
-export const BOTTLE_CLOSE = 0.35;
+export const BOTTLE_CLOSE = 0.25;
 
 // where the middle of the gripper shows up in the back camera, same scale as the
 // center offset (-0.5 = left edge, 0 = middle, 0.5 = right edge), tune if the phone sits off center
@@ -41,10 +41,10 @@ export const GRAB_FRAMES = 1;
 
 // the water was this close (1 = close enough to grab) and then dropped out of view:
 // it's right under the camera, grab it
-export const GRAB_IF_LOST = 0.7;
+export const GRAB_IF_LOST = 0.5;
 
-// the water's box reaches this far down the picture (0.95 = bottom 5%): it's at the gripper
-export const GRAB_BOTTOM = 0.95;
+// the water's box reaches this far down the picture (0.9 = bottom 10%): it's at the gripper
+export const GRAB_BOTTOM = 0.9;
 
 // slow pushes back after lining up, so the bottle sits all the way between the arms
 export const GRAB_NUDGES = 0;
@@ -71,7 +71,7 @@ export const MISSION_SETTLE_MS = 3000;
 
 // frames in a row without the target before we go looking for it
 // (one missed frame shouldn't change anything)
-export const LOST_FRAMES = 5;
+export const LOST_FRAMES = 10;
 
 // same target if its middle moved less than this between frames
 // (0.25 = a quarter of the frame width), anything farther counts as something else
