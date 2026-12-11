@@ -38,6 +38,15 @@ export const WATER_TOLERANCE = 0.12;
 // so it lines up without overshooting
 export const SLOW_ZONE = 0.7;
 
+// each move is sized to how far off it is:
+// a turn lasts TURN_MS_PER_OFFSET x how far off center (0.3 off = 150 ms), between MIN and MAX
+// forward lasts FORWARD_MS x how far it still has to go (far = long, nearly there = short)
+export const TURN_MS_PER_OFFSET = 500;
+export const MIN_TURN_MS = 80;
+export const MAX_TURN_MS = 300;
+export const FORWARD_MS = 1000;
+export const MIN_FORWARD_MS = 300;
+
 // boxes jump around a bit from frame to frame, steer off a running average
 // (0.5 = each new frame counts for half)
 export const SMOOTHING = 0.5;

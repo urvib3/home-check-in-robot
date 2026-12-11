@@ -102,8 +102,24 @@ String statusJson() {
 // ---------- dashboard ----------
 
 void sendToDashboard(String json) {
-    Particle.publish("dashboard", json);
-    Serial.println("dashboard: " + json);
+    // initial state wants a list of [{"key":"heart_rate","value":72}, ...],
+    // so turn {"heart_rate":72, ...} into that
+    JSONValue data = JSONValue::parseCopy(json.c_str());
+    JSONObjectIterator item(data);
+    String events = "[";
+    while (item.next()) {
+        if (events.length() > 1) {
+            events += ",";
+        }
+        String value = String(item.value().toString().data());
+        if (item.value().isString()) {
+            value = "\"" + value + "\"";
+        }
+        events += "{\"key\":\"" + String(item.name().data()) + "\",\"value\":" + value + "}";
+    }
+    events += "]";
+    Particle.publish("dashboard", events);
+    Serial.println("dashboard: " + events);
 }
 
 void countCheckin() {

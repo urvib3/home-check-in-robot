@@ -51,6 +51,15 @@ int driveCommand(String cmd) {
     cmd.trim();
     cmd.toLowerCase();
 
+    // the camera can add how long to move in ms at the end (ex: "left slow 150"),
+    // short when it's nearly lined up or close, long when it's far
+    unsigned long customTime = 0;
+    int lastSpace = cmd.lastIndexOf(' ');
+    if (lastSpace > 0 && isDigit(cmd.charAt(lastSpace + 1))) {
+        customTime = constrain(cmd.substring(lastSpace + 1).toInt(), 0, 1500);
+        cmd = cmd.substring(0, lastSpace);
+    }
+
     // the arrow pad adds " hold" (ex: "left hold")
     // a held move lasts longer so it doesn't stutter between renewals
     bool hold = cmd.endsWith(" hold");
@@ -91,6 +100,8 @@ int driveCommand(String cmd) {
 
     if (hold) {
         moveDuration = HOLD_TIME;
+    } else if (customTime > 0) {
+        moveDuration = customTime;
     }
     currentMove = cmd;
     moveStartTime = millis();

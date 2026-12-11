@@ -2,6 +2,7 @@
 // follows the same target from frame to frame, and goes looking when it's out of view
 import {
   CENTER_TOLERANCE, SLOW_ZONE, LOST_FRAMES, MAX_JUMP, MOVE_THRESHOLD, SEARCH_TURNS, SMOOTHING,
+  TURN_MS_PER_OFFSET, MIN_TURN_MS, MAX_TURN_MS, FORWARD_MS, MIN_FORWARD_MS,
 } from "./config.js";
 
 // where a box is across the frame
@@ -26,10 +27,24 @@ export function chooseCommand(bbox, frameWidth, frameHeight, aim) {
   // far away a loose center is fine, up close it has to be lined up exactly
   const slow = closeness >= SLOW_ZONE;
   const tolerance = slow ? aim.tolerance : Math.max(aim.tolerance, CENTER_TOLERANCE);
-  if (offset < -tolerance) return "left slow";
-  if (offset > tolerance) return "right slow";
-  if (closeness < 1) return slow ? "forward slow" : "forward";
+  // 1. turn until it's lined up, longer the further off it is (ex: "left slow 150")
+  if (Math.abs(offset) > tolerance) {
+    const turnMs = clamp(Math.abs(offset) * TURN_MS_PER_OFFSET, MIN_TURN_MS, MAX_TURN_MS);
+    return `${offset < 0 ? "left" : "right"} slow ${Math.round(turnMs)}`;
+  }
+  // 2. forward until it's close, longer the further away it is (ex: "forward 800")
+  if (!slow) {
+    const forwardMs = clamp((1 - closeness) * FORWARD_MS, MIN_FORWARD_MS, FORWARD_MS);
+    return `forward ${Math.round(forwardMs)}`;
+  }
+  // 3. slow forward the last bit
+  if (closeness < 1) return "forward slow";
+  // 4. there (water: the gripper closes)
   return "stop";
+}
+
+function clamp(value, low, high) {
+  return Math.min(Math.max(value, low), high);
 }
 
 
