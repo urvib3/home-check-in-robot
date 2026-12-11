@@ -48,6 +48,64 @@ export async function detectObjects(video) {
   return model.detect(video, 20, 0.3);
 }
 
+// ---------- red cup by color ----------
+// the model can't see a red cup up close (it sees nothing at all at the gripper),
+// but a red cup is easy to find by color, works at any distance and is fast
+
+const colorCanvas = document.createElement("canvas");
+const colorContext = colorCanvas.getContext("2d", { willReadFrequently: true });
+
+// a small copy of the frame: the bounding box of strongly red pixels, as a "cup" detection
+// bottom: skip the picture from here down (0.65 = bottom 35%), the robot's own red wires are there
+// minShare: how much of the picture has to be red to count (0.015 = 1.5%)
+// returns null if there isn't a big enough red patch
+export function findRedCup(video, bottom, minShare) {
+  const frameW = video.videoWidth || video.width;
+  const frameH = video.videoHeight || video.height;
+  const w = 64;
+  const h = Math.round((w * frameH) / frameW);
+  colorCanvas.width = w;
+  colorCanvas.height = h;
+  colorContext.drawImage(video, 0, 0, w, h);
+  const pixels = colorContext.getImageData(0, 0, w, h).data;
+
+  // red: much more red than green or blue (the wood floor is orange, not this red)
+  const rows = new Array(h).fill(0);
+  const cols = new Array(w).fill(0);
+  let count = 0;
+  const maxY = Math.floor(h * bottom);
+  for (let y = 0; y < maxY; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      if (r > 90 && r > 2.2 * g && r > 2.2 * b) {
+        rows[y]++;
+        cols[x]++;
+        count++;
+      }
+    }
+  }
+  if (count < minShare * w * h) return null;
+
+  // the box: rows and columns with a few red pixels (a stray red pixel doesn't stretch it)
+  const edges = (counts) => {
+    let first = -1, last = -1;
+    counts.forEach((c, i) => {
+      if (c >= 2) {
+        if (first < 0) first = i;
+        last = i;
+      }
+    });
+    return [first, last];
+  };
+  const [x0, x1] = edges(cols);
+  const [y0, y1] = edges(rows);
+  if (x0 < 0 || y0 < 0) return null;
+  const sx = frameW / w;
+  const sy = frameH / h;
+  return { class: "cup", score: 0.99, bbox: [x0 * sx, y0 * sy, (x1 - x0 + 1) * sx, (y1 - y0 + 1) * sy] };
+}
+
 // only these classes, and only the ones the model is sure enough about
 export function pick(objects, classes, minScore) {
   return objects.filter((o) => classes.includes(o.class) && o.score >= minScore);

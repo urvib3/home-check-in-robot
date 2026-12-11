@@ -17,7 +17,7 @@ const int PIN_BIN2 = D4;
 const int PIN_PWMB = A5;
 
 // speeds (0-255), need to be tuned
-const int DRIVE_SPEED = 200;
+const int DRIVE_SPEED = 230;
 
 // extra speed for one motor when going straight, if one is weaker and it curves
 // (curves left = left motor is weak, raise LEFT_TRIM; curves right = raise RIGHT_TRIM)
@@ -38,7 +38,7 @@ const int RIGHT_DIRECTION = -1;
 // how long one drive command runs before the motors stop on their own
 // the phone keeps sending commands, so a new one renews the move
 // short turns so the phone can look again before turning more (stop-and-look)
-const unsigned long MOVE_TIME = 500;
+const unsigned long MOVE_TIME = 700;
 const unsigned long TURN_TIME = 200;
 
 // slow moves ("back slow", "left slow") for lining up with the bottle or a person up close

@@ -8,9 +8,15 @@ export const MIN_SCORE = 0.5;
 export const WATER_CLASSES = ["bottle", "cup", "wine glass"];
 export const WATER_MIN_SCORE = 0.45;
 
+// a red cup is also found by its color (the model can't see one up close)
+// RED_BOTTOM: ignore the picture below this (the robot and its red wires fill the bottom of the back camera)
+// RED_MIN_SHARE: how much of the picture has to be red (0.01 = 1%)
+export const RED_BOTTOM = 0.72;
+export const RED_MIN_SHARE = 0.01;
+
 // something counts as centered if its middle is within this much of the
-// center of the frame (0.2 = 20% of the frame width either way)
-export const CENTER_TOLERANCE = 0.2;
+// center of the frame (0.25 = 25% of the frame width either way)
+export const CENTER_TOLERANCE = 0.25;
 
 // person is close enough when their box is this wide compared to the frame (0.5 = half)
 // width, not height: from the floor a standing person fills the frame top to bottom

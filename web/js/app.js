@@ -3,10 +3,10 @@
 // any other device (like a laptop) starts and stops missions through the cloud,
 // and the phone picks them up from the robot's "status" variable
 import {
-  SEND_INTERVAL_MS, MISSION_SETTLE_MS, MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE,
+  SEND_INTERVAL_MS, MISSION_SETTLE_MS, MIN_SCORE, WATER_CLASSES, WATER_MIN_SCORE, RED_BOTTOM, RED_MIN_SHARE,
   GRAB_FRAMES, GRAB_NUDGES, GRAB_NUDGE_MS, GRAB_WAIT_MS, GRAB_IF_LOST, GRAB_BOTTOM, BOTTLE_CLOSE,
 } from "./config.js";
-import { startCamera, loadModel, detectObjects, pick, drawDetections } from "./vision.js";
+import { startCamera, loadModel, detectObjects, findRedCup, pick, drawDetections } from "./vision.js";
 import {
   chooseCommand, followTarget, smoothBox, lostCommand, resetTracker, searchSide, countSearchTurn,
   centerOffset,
@@ -328,7 +328,9 @@ async function detectLoop(id) {
       return;
     }
     const people = pick(objects, ["person"], MIN_SCORE);
-    const water = pick(objects, WATER_CLASSES, WATER_MIN_SCORE);
+    // water: a red cup by color if there is one (works up close), otherwise what the model sees
+    const redCup = mission === "water" ? findRedCup(video, RED_BOTTOM, RED_MIN_SHARE) : null;
+    const water = redCup ? [redCup] : pick(objects, WATER_CLASSES, WATER_MIN_SCORE);
     seeingText.textContent = `${people.length} people, ${water.length} water`;
 
     // on a mission: only boxes for what we're looking for, and drive to it
